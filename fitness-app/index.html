@@ -181,6 +181,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);b
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:440px;margin:0 auto;z-index:90;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);direction:rtl}
 .toast b{display:block}
 .note{background:color-mix(in srgb,var(--blue) 9%,transparent);border-radius:12px;padding:10px 12px;font-size:14px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--green);margin:0 auto 10px;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 details summary{cursor:pointer;font-weight:500;min-height:40px;display:flex;align-items:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -233,7 +234,8 @@ details summary{cursor:pointer;font-weight:500;min-height:40px;display:flex;alig
       <div class="cols">
         <div>
           <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="fSearch" type="search" placeholder="מה אכלת? למשל: חזה עוף, קוטג׳" autocomplete="off" aria-label="חיפוש מאכל"></div>
-          <div id="fRes"></div>
+          <div class="chips" id="fCats" style="margin-top:10px"></div>
+          <div id="fRes" style="max-height:60vh;overflow:auto;border-radius:14px"></div>
           <div id="recent" style="margin-top:14px"></div>
           <button class="btn sm" id="manualBtn" style="margin-top:14px">לא מצאתם? הוספה ידנית</button>
         </div>
@@ -316,6 +318,7 @@ details summary{cursor:pointer;font-weight:500;min-height:40px;display:flex;alig
 </div>
 <div id="overlayHost"></div>
 <div id="onbHost"></div>
+<div id="loadHost"></div>
 <div id="timerHost"></div>
 <div id="toastHost"></div>
 
@@ -335,25 +338,80 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const IN_CLAUDE=!!(window.claude&&window.claude.use);
 
 /* ================= food database (per 100 g, approximate) ================= */
-const FOODS=[
-['חזה עוף (מבושל/צלוי)',165,31,3.6,0,[['מנה',150]]],['שניצל עוף',260,18,14,15,[['שניצל',120]]],['שווארמה עוף',220,24,13,2,[['מנה (בשר)',150]]],
-['ביצה',143,12.6,9.5,0.7,[['ביצה',55]]],['חביתה (2 ביצים)',180,12,14,1,[['חביתה',120]]],['טונה במים',116,26,1,0,[['קופסה מסוננת',112]]],
-['סלמון',208,20,13,0,[['נתח',150]]],['בשר בקר טחון 15%',250,26,15,0,[['קציצה',90]]],['סטייק אנטריקוט',290,24,21,0,[['סטייק',250]]],['חזה הודו (פסטרמה)',100,20,1.5,2,[['פרוסה',15]]],
-['טופו',144,17,9,3,[['מנה',100]]],['קוטג׳ 5%',96,11,5,1.5,[['גביע',250],['כף',25]]],['גבינה לבנה 5%',96,9,5,4,[['כף',30]]],
-['גבינה צהובה 28%',350,26,28,0,[['פרוסה',20]]],['יוגורט חלבון',70,10,1.5,5,[['גביע',200]]],['יוגורט 3%',62,3.5,3,4.7,[['גביע',150]]],
-['חלב 3%',60,3.3,3,4.7,[['כוס',240]]],['שוקו',75,3.4,1.5,11.5,[['שקית/כוס',250]]],['קפה עם חלב',15,0.8,0.8,1.2,[['כוס',200]]],
-['אבקת חלבון',400,80,6,8,[['סקופ',30]]],['חטיף חלבון',380,33,12,35,[['חטיף',60]]],['שייק חלבון מוכן',60,8.5,1,4.5,[['בקבוק',350]]],
-['לחם מלא',247,13,3.4,41,[['פרוסה',30]]],['לחם לבן',265,9,3.2,49,[['פרוסה',30]]],['פיתה',275,9,1.2,56,[['פיתה',70]]],['לחמנייה',280,9,4,52,[['לחמנייה',80]]],
-['אורז לבן מבושל',130,2.7,0.3,28,[['כוס',160]]],['פסטה מבושלת',158,5.8,0.9,31,[['כוס',140]]],['קינואה מבושלת',120,4.4,1.9,21,[['כוס',185]]],
-['שיבולת שועל',379,13,6.5,67,[['חצי כוס',40]]],['קורנפלקס',357,7.5,0.4,84,[['קערה',30]]],['תפוח אדמה מבושל',87,1.9,0.1,20,[['יחידה',170]]],
-['בטטה אפויה',90,2,0.1,21,[['יחידה',150]]],['עדשים מבושלות',116,9,0.4,20,[['כוס',200]]],['חומוס (ממרח)',166,8,9.6,14,[['כף',30],['צלחת',150]]],
-['טחינה גולמית',595,17,54,21,[['כף',15]]],['פלאפל',333,13,18,32,[['כדור',17]]],['פיצה',266,11,10,33,[['משולש',110]]],
-['סלט ירקות (ללא רוטב)',25,1,0.2,5,[['קערה',200]]],['מלפפון',15,0.7,0.1,3.6,[['יחידה',120]]],['עגבנייה',18,0.9,0.2,3.9,[['יחידה',120]]],
-['בננה',89,1.1,0.3,23,[['יחידה',120]]],['תפוח',52,0.3,0.2,14,[['יחידה',180]]],['תפוז',47,0.9,0.1,12,[['יחידה',150]]],
-['ענבים',69,0.7,0.2,18,[['כוס',150]]],['תמר מג׳הול',277,1.8,0.2,75,[['תמר',24]]],['אבוקדו',160,2,15,9,[['חצי',70]]],
-['שמן זית',884,0,100,0,[['כף',14],['כפית',5]]],['שקדים',579,21,50,22,[['חופן',30]]],['חמאת בוטנים',588,25,50,20,[['כף',16]]],
-['במבה',536,15.6,33,40,[['שקית קטנה',25],['שקית גדולה',80]]],['שוקולד',540,7,31,58,[['שורה',20]]]
-].map(([n,k,p,f,c,u])=>({n,k,p,f,c,u}));
+const FOODCATS=[
+['drink','🥤 שתייה',[
+['קוקה קולה',42,0,0,10.6,[['פחית',330],['כוס',250],['בקבוק חצי ליטר',500]]],['קולה זירו / דיאט',0.3,0,0,0,[['פחית',330],['כוס',250],['בקבוק חצי ליטר',500]]],
+['ספרייט',37,0,0,9,[['פחית',330],['כוס',250],['בקבוק חצי ליטר',500]]],['פנטה',45,0,0,11,[['פחית',330],['כוס',250]]],['גזוז / סודה מתוקה',40,0,0,10,[['כוס',250],['פחית',330]]],
+['מיץ תפוזים טבעי',45,0.7,0.2,10.4,[['כוס',250]]],['מיץ ענבים',60,0.4,0.1,15,[['כוס',250]]],['מיץ תפוחים',46,0.1,0.1,11,[['כוס',250],['בקבון',200]]],
+['משקה פירות (פריגת וכדומה)',44,0,0,11,[['כוס',250],['בקבוק',500]]],['תפוזינה',40,0,0,10,[['כוס',250]]],['לימונדה',42,0,0,10.5,[['כוס',250],['בקבוק',500]]],
+['פטל (תרכיז מהול)',40,0,0,10,[['כוס',250]]],['תה קר',30,0,0,7.5,[['בקבוק',500],['פחית',330]]],['מים בטעמים (עם סוכר)',20,0,0,5,[['בקבוק',500]]],
+['מים בטעמים ללא סוכר',1,0,0,0.2,[['בקבוק',500]]],['סודה / מים מוגזים',0,0,0,0,[['כוס',250]]],['משקה אנרגיה (רד בול וכדומה)',45,0,0,11,[['פחית',250]]],
+['משקה אנרגיה ללא סוכר',3,0,0,0.5,[['פחית',250]]],['משקה איזוטוני (פאוורייד וכדומה)',26,0,0,6.5,[['בקבוק',500]]],['מאלט / בירה שחורה',60,0.3,0,14.5,[['בקבוק',330]]],
+['אייס קפה',70,1.5,1.5,13,[['כוס',300]]],['קפה שחור / אספרסו',2,0.1,0,0,[['כוס',200],['שוט',30]]],['קפה עם חלב',15,0.8,0.8,1.2,[['כוס',200]]],
+['קפוצ׳ינו',40,2.2,2,3.4,[['כוס',250]]],['נס קפה עם חלב וסוכר',35,1.2,1.2,5,[['כוס',250]]],['תה עם סוכר',16,0,0,4,[['כוס',250]]],
+['שוקו',75,3.4,1.5,11.5,[['שקית/כוס',250]]],['מילקשייק',112,3.5,3.5,17.5,[['כוס',350]]],['שייק פירות (סמותי)',60,0.8,0.3,14,[['כוס',350]]],
+['חלב 3%',60,3.3,3,4.7,[['כוס',240]]],['חלב 1%',42,3.4,1,4.8,[['כוס',240]]],['משקה סויה / שקדים',33,1.5,1.6,3,[['כוס',240]]],
+['בירה',43,0.5,0,3.6,[['בקבוק',330],['חצי ליטר',500]]],['יין',83,0.1,0,2.6,[['כוס',150]]],['וודקה / ערק / וויסקי',240,0,0,0,[['צ׳ייסר',40]]]]],
+['snack','🍿 חטיפים',[
+['במבה',536,15.6,33,40,[['שקית קטנה',25],['שקית גדולה',80]]],['ביסלי',490,9,22,64,[['שקית קטנה',35],['שקית גדולה',70]]],['תפוצ׳יפס',536,7,35,53,[['שקית קטנה',50],['חופן',30]]],
+['דוריטוס',500,7,25,63,[['שקית',70],['חופן',30]]],['צ׳יטוס',540,6,33,55,[['שקית',50]]],['פופקורן',400,10,15,60,[['שקית מיקרוגל',90],['קערה',30]]],
+['בייגלה',380,10,3,75,[['חופן',30]]],['קרקר',430,9,12,70,[['קרקר',7]]],['פריכיות אורז',387,8,3,81,[['פריכית',9]]],
+['גרעינים',560,21,47,18,[['חופן (קלוף)',30]]],['פיסטוקים',560,20,45,28,[['חופן',30]]],['שקדים',579,21,50,22,[['חופן',30]]],
+['אגוזי מלך',654,15,65,14,[['חופן',30]]],['קשיו',553,18,44,30,[['חופן',30]]],['בוטנים',567,26,49,16,[['חופן',30]]],
+['חטיף גרנולה / דגנים',450,7,17,68,[['חטיף',25]]],['חטיף חלבון',380,33,12,35,[['חטיף',60]]],['פירות יבשים (צימוקים וכדומה)',299,3,0.5,79,[['חופן',30]]],
+['תמר מג׳הול',277,1.8,0.2,75,[['תמר',24]]]]],
+['sweet','🍫 מתוקים',[
+['שוקולד חלב',540,7,31,58,[['שורה',20],['טבלה',100]]],['שוקולד מריר',600,8,43,46,[['קוביה',10],['שורה',20]]],['קינדר בואנו',572,9,37,50,[['חטיף',43]]],
+['סניקרס',488,9,24,60,[['חטיף',50]]],['קיטקט',518,7,26,64,[['חטיף',41]]],['טוויקס',495,4.5,24,65,[['חטיף',50]]],['מקופלת',540,7,32,56,[['חטיף',25]]],
+['פסק זמן',530,7,30,58,[['חטיף',45]]],['כיף כף',540,6,31,58,[['חטיף',25]]],['עוגיות שוקולד צ׳יפס',490,5,24,64,[['עוגייה',12]]],
+['עוגיות אוראו',480,5,20,69,[['עוגייה',11]]],['ופלים',520,5,28,62,[['ופל',10]]],['גלידה',207,3.5,11,24,[['כדור',70],['גביע',100]]],
+['ארטיק שוקולד',300,3,19,30,[['ארטיק',70]]],['קרטיב',80,0,0,20,[['קרטיב',60]]],['עוגת שוקולד',400,5,20,52,[['פרוסה',80]]],
+['עוגת גבינה',320,6,22,25,[['פרוסה',120]]],['רוגלך',450,6,24,52,[['רוגלך',25]]],['קרואסון',406,8,21,46,[['קרואסון',60]]],
+['סופגנייה / דונאט',400,6,20,50,[['יחידה',90]]],['חלבה',520,12,30,52,[['פרוסה',40]]],['סוכריות גומי',340,6,0,77,[['חופן',30]]],
+['ממרח שוקולד',539,6,31,58,[['כף',20]]],['ריבה',250,0.4,0,63,[['כף',20]]],['דבש',304,0.3,0,82,[['כף',21]]],['סוכר',400,0,0,100,[['כפית',5]]],
+['מעדן שוקולד (דני / מילקי)',140,3,5,20,[['גביע',115]]],['מלבי',120,2.5,3,21,[['גביע',150]]]]],
+['dairy','🥛 חלב וביצים',[
+['ביצה',143,12.6,9.5,0.7,[['ביצה',55]]],['חביתה (2 ביצים)',180,12,14,1,[['חביתה',120]]],['קוטג׳ 5%',96,11,5,1.5,[['גביע',250],['כף',25]]],
+['גבינה לבנה 5%',96,9,5,4,[['כף',30],['גביע',250]]],['גבינה צהובה 28%',350,26,28,0,[['פרוסה',20]]],['גבינה בולגרית',250,17,20,1.5,[['קוביה',30]]],
+['גבינת שמנת',250,6,24,3,[['כף',20]]],['לבנה',160,6,13,4,[['כף',30]]],['מוצרלה',280,22,20,2,[['כדור',125]]],['פרמזן',430,38,29,4,[['כף מגורר',5]]],
+['יוגורט חלבון',70,10,1.5,5,[['גביע',200]]],['יוגורט יווני 0%',57,10,0,3.6,[['גביע',150]]],['יוגורט 3%',62,3.5,3,4.7,[['גביע',150]]],
+['חמאה',717,1,81,0,[['כפית',5],['כף',14]]],['אבקת חלבון',400,80,6,8,[['סקופ',30]]],['שייק חלבון מוכן',60,8.5,1,4.5,[['בקבוק',350]]]]],
+['meat','🍗 בשר ודגים',[
+['חזה עוף (מבושל/צלוי)',165,31,3.6,0,[['מנה',150]]],['פרגית',190,26,9,0,[['מנה',150]]],['כרעיים עוף',215,27,12,0,[['כרע',200]]],
+['שניצל עוף',260,18,14,15,[['שניצל',120]]],['נאגטס עוף',296,15,18,17,[['נאגט',18]]],['שווארמה עוף',220,24,13,2,[['מנה (בשר)',150]]],
+['כבד עוף',167,25,6.5,1,[['מנה',100]]],['חזה הודו (פסטרמה)',100,20,1.5,2,[['פרוסה',15]]],['בשר בקר טחון 15%',250,26,15,0,[['קציצה',90]]],
+['קציצת המבורגר',250,17,19,2,[['קציצה',150]]],['קבב',260,17,20,3,[['קבב',60]]],['קציצות בשר ברוטב',200,13,12,8,[['קציצה',70]]],
+['סטייק אנטריקוט',290,24,21,0,[['סטייק',250]]],['נקניקיות',280,12,25,2,[['נקניקייה',50]]],['סלמי',400,22,34,2,[['פרוסה',10]]],
+['סלמון',208,20,13,0,[['נתח',150]]],['דג לבן (אמנון/מושט)',128,26,2.7,0,[['פילה',150]]],['טונה במים',116,26,1,0,[['קופסה מסוננת',112]]],
+['טונה בשמן',198,29,8,0,[['קופסה מסוננת',112]]],['סרדינים בשמן',208,25,11,0,[['קופסה',90]]],['טופו',144,17,9,3,[['מנה',100]]]]],
+['carb','🍞 לחם ופחמימות',[
+['לחם מלא',247,13,3.4,41,[['פרוסה',30]]],['לחם לבן',265,9,3.2,49,[['פרוסה',30]]],['לחם קל',200,12,2.5,35,[['פרוסה',22]]],['חלה',300,9,5,54,[['פרוסה',40]]],
+['פיתה',275,9,1.2,56,[['פיתה',70]]],['לאפה',270,9,2,55,[['לאפה',120]]],['טורטייה',310,8,8,51,[['טורטייה',60]]],['לחמנייה',280,9,4,52,[['לחמנייה',80]]],
+['בגט',270,9,1.5,55,[['חצי',125]]],['אורז לבן מבושל',130,2.7,0.3,28,[['כוס',160]]],['פסטה מבושלת',158,5.8,0.9,31,[['כוס',140]]],
+['פתיתים מבושלים',160,5,1,32,[['כוס',160]]],['קוסקוס מבושל',112,3.8,0.2,23,[['כוס',160]]],['בורגול מבושל',83,3,0.2,19,[['כוס',180]]],
+['קינואה מבושלת',120,4.4,1.9,21,[['כוס',185]]],['שיבולת שועל',379,13,6.5,67,[['חצי כוס',40]]],['גרנולה',470,10,20,64,[['חצי כוס',50]]],
+['קורנפלקס',357,7.5,0.4,84,[['קערה',30]]],['תפוח אדמה מבושל',87,1.9,0.1,20,[['יחידה',170]]],['בטטה אפויה',90,2,0.1,21,[['יחידה',150]]],
+['צ׳יפס',312,3.4,15,41,[['מנה',150]]],['תירס',96,3.4,1.5,21,[['קלח',150],['כוס',160]]],['עדשים מבושלות',116,9,0.4,20,[['כוס',200]]],
+['חומוס גרגירים מבושל',164,9,2.6,27,[['כוס',160]]]]],
+['meal','🍕 ארוחות ובחוץ',[
+['פיצה',266,11,10,33,[['משולש',110]]],['המבורגר בלחמנייה',250,13,11,24,[['המבורגר',250]]],['שווארמה בפיתה',230,14,11,19,[['מנה',400]]],
+['פלאפל בפיתה',230,7,10,28,[['מנה',350]]],['פלאפל',333,13,18,32,[['כדור',17]]],['סביח',220,7,12,22,[['מנה',400]]],['טוסט גבינה',280,13,12,30,[['טוסט',180]]],
+['בורקס',380,7,24,34,[['בורקס',120]]],['סושי',145,5,1,29,[['יחידה',25],['רול (8 יח׳)',200]]],['שקשוקה',110,6,7,5,[['מנה',300]]],
+['מרק עוף',35,3,1.5,2,[['קערה',350]]],['מרק עדשים',90,5,2,13,[['קערה',350]]],['מג׳דרה',170,5,5,26,[['צלחת',250]]],
+['פסטה ברוטב עגבניות',130,4,3,22,[['צלחת',300]]],['פסטה ברוטב שמנת',180,5,8,22,[['צלחת',300]]],['אורז עם עוף',170,10,5,20,[['צלחת',350]]],
+['סלט טונה',190,15,13,3,[['כף',40]]],['סלט ביצים',220,9,19,2,[['כף',40]]]]],
+['fruit','🍎 פירות וירקות',[
+['בננה',89,1.1,0.3,23,[['יחידה',120]]],['תפוח',52,0.3,0.2,14,[['יחידה',180]]],['תפוז',47,0.9,0.1,12,[['יחידה',150]]],['קלמנטינה',53,0.8,0.3,13,[['יחידה',75]]],
+['אגס',57,0.4,0.1,15,[['יחידה',170]]],['אפרסק',39,0.9,0.3,10,[['יחידה',150]]],['ענבים',69,0.7,0.2,18,[['כוס',150]]],['תותים',32,0.7,0.3,7.7,[['כוס',150]]],
+['אבטיח',30,0.6,0.2,7.6,[['משולש',300]]],['מלון',34,0.8,0.2,8,[['פרוסה',200]]],['מנגו',60,0.8,0.4,15,[['יחידה',300]]],['אננס',50,0.5,0.1,13,[['פרוסה',80]]],
+['קיווי',61,1.1,0.5,15,[['יחידה',75]]],['אבוקדו',160,2,15,9,[['חצי',70]]],['סלט ירקות (ללא רוטב)',25,1,0.2,5,[['קערה',200]]],['מלפפון',15,0.7,0.1,3.6,[['יחידה',120]]],
+['עגבנייה',18,0.9,0.2,3.9,[['יחידה',120]]],['גזר',41,0.9,0.2,10,[['יחידה',80]]],['פלפל',31,1,0.3,6,[['יחידה',150]]],['ברוקולי',35,2.4,0.4,7,[['כוס',150]]]]],
+['extra','🥄 רטבים ותוספות',[
+['חומוס (ממרח)',166,8,9.6,14,[['כף',30],['צלחת',150]]],['טחינה גולמית',595,17,54,21,[['כף',15]]],['טחינה מוכנה',300,8.5,27,10,[['כף',30]]],
+['שמן זית',884,0,100,0,[['כף',14],['כפית',5]]],['מיונז',680,1,75,1,[['כף',14]]],['קטשופ',100,1,0,25,[['כף',17]]],['רוטב סלט (ויניגרט)',300,0,32,4,[['כף',15]]],
+['מטבוחה',90,1.5,6,8,[['כף',30]]],['סלט חצילים במיונז',200,1.5,18,8,[['כף',30]]],['חמאת בוטנים',588,25,50,20,[['כף',16]]]]]
+];
+const FOODS=FOODCATS.flatMap(([cat,,items])=>items.map(([n,k,p,f,c,u])=>({n,k,p,f,c,u,cat})));
 
 /* ================= exercises ================= */
 const F=[[99,182],[103,182]], ST={hip:[95,101],t:0,feet:F};
@@ -634,27 +692,44 @@ try{const v1=!S.core.u&&JSON.parse(localStorage.getItem('mycoach-v1'));if(v1&&v1
   if(v1.profile&&v1.profile.set)Object.assign(S.core.profile,{set:true,sex:v1.profile.sex,age:v1.profile.age,w:v1.profile.w,h:v1.profile.h,goal:v1.profile.goal,startW:v1.profile.w})}}catch(e){}
 let fired={};try{fired=JSON.parse(localStorage.getItem('mycoach-fired'))||{}}catch(e){}
 const monthOf=k=>k.slice(0,7);
-let dirty=new Set(),cloud=null,syncState=IN_CLAUDE?'connecting':'local',flushT=null;
-function save(k){const now=Date.now();if(k&&k!=='core'){S.mu[monthOf(k)]=now;dirty.add('m-'+monthOf(k))}else{S.core.u=now;dirty.add('core')}
- try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}
- if(cloud){clearTimeout(flushT);flushT=setTimeout(flush,900)}}
-async function flush(){if(!cloud)return;const items=[...dirty];dirty.clear();
- for(const id of items){try{if(id==='core')await cloud.doc('core').set({u:S.core.u,json:JSON.stringify(S.core)});
-   else{const m=id.slice(2),days={};for(const k in S.days)if(monthOf(k)===m)days[k]=S.days[k];await cloud.doc(id).set({u:S.mu[m]||Date.now(),json:JSON.stringify(days)})}
-   if(syncState==='error')syncState='cloud'}
-  catch(e){dirty.add(id);syncState=e&&e.code==='quota_exceeded'?'full':'error'}}}
-async function initCloud(){
- try{const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user){syncState='local';return afterCloud(false)}
-  const id=await user.id();if(!id){syncState='local';return afterCloud(false)}
-  cloud=db.collection('data/users/'+id);const snap=await cloud.get();let changed=false;const have={};snap.docs.forEach(d=>{have[d.id]=d.data()});
-  if(have.core&&have.core.u>(S.core.u||0)){S.core=JSON.parse(have.core.json);changed=true}else dirty.add('core');
-  for(const id2 in have){if(!id2.startsWith('m-'))continue;const m=id2.slice(2),c=have[id2];
-   if((c.u||0)>(S.mu[m]||0)){const days=JSON.parse(c.json);for(const k in S.days)if(monthOf(k)===m)delete S.days[k];Object.assign(S.days,days);S.mu[m]=c.u;changed=true}}
-  new Set(Object.keys(S.days).map(monthOf)).forEach(m=>{if(!have['m-'+m]||(have['m-'+m].u||0)<(S.mu[m]||0))dirty.add('m-'+m)});
-  syncState='cloud';try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}
-  if(dirty.size)flush();afterCloud(changed)}
- catch(e){syncState='local';afterCloud(false)}}
-function afterCloud(changed){if(changed)route();if(S.core.profile.set)closeOnb();else openOnb();if(location.hash==='#me')route()}
+let dirty=new Set(),cloud=null,syncState=IN_CLAUDE?'connecting':'local',flushT=null,loaded=!IN_CLAUDE,flushing=false;
+const pj=s=>{try{return JSON.parse(s)}catch(e){return null}};
+function persistLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
+function save(k){const now=Date.now();
+ if(k&&k!=='core'){const d=S.days[k];if(d)d.u=now;S.mu[monthOf(k)]=now;dirty.add('m-'+monthOf(k))}else{S.core.u=now;dirty.add('core')}
+ persistLocal();if(cloud&&loaded){clearTimeout(flushT);flushT=setTimeout(flush,600)}}
+/* merge days by their own timestamp: never lose a day just because another copy is older */
+function mergeDays(remote){let pulled=false;for(const k in remote){const r=remote[k],l=S.days[k];if(r&&(!l||(r.u||0)>(l.u||0))){S.days[k]=r;pulled=true}}return pulled}
+async function flush(){if(!cloud||!loaded||flushing)return;flushing=true;let pulled=false;
+ try{while(dirty.size){const id=[...dirty][0];dirty.delete(id);
+  try{const ref=cloud.doc(id),snap=await ref.get(),rd=snap&&snap.exists?snap.data():null;
+   if(id==='core'){const rc=rd&&pj(rd.json);if(rc&&(rc.u||0)>(S.core.u||0)){S.core=rc;pulled=true}else await ref.set({u:S.core.u||Date.now(),json:JSON.stringify(S.core)})}
+   else{const m=id.slice(2);if(mergeDays((rd&&pj(rd.json))||{}))pulled=true;const days={};for(const k in S.days)if(monthOf(k)===m)days[k]=S.days[k];
+    await ref.set({u:Date.now(),json:JSON.stringify(days)})}
+   syncState='cloud'}
+  catch(e){dirty.add(id);syncState=e&&e.code==='quota_exceeded'?'full':'error';break}}
+  persistLocal()}finally{flushing=false}
+ if(pulled)route();
+ if(dirty.size&&syncState!=='full'){clearTimeout(flushT);flushT=setTimeout(flush,4000)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty.size)flush()});
+addEventListener('pagehide',()=>{if(dirty.size)flush()});
+function showLoader(on){const h=$('#loadHost');if(!h)return;h.innerHTML=on?'<div class="onb" style="display:flex;align-items:center;justify-content:center"><div style="text-align:center"><div class="spin"></div><p class="mute">טוען את הנתונים שלך…</p></div></div>':''}
+async function initCloud(){showLoader(true);
+ let db=null,user=null,id=null;try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);id=user&&await user.id()}catch(e){}
+ if(!db||!id){syncState='local';loaded=true;return afterCloud(false)}
+ cloud=db.collection('data/users/'+id);
+ /* wait for a confirmed (non-cache) view of the saved data before deciding anything */
+ let snap=await new Promise(res=>{let last=null,unsub=null,done=false;const fin=s=>{if(done)return;done=true;clearTimeout(t);setTimeout(()=>{try{unsub&&unsub()}catch(e){}},0);res(s)};
+  const t=setTimeout(()=>fin(last),20000);
+  try{unsub=cloud.onSnapshot(s=>{last=s;if(!s.metadata||!s.metadata.fromCache)fin(s)},()=>fin(last))}catch(e){fin(null)}});
+ if(!snap){try{snap=await cloud.get()}catch(e){}}
+ let changed=false;const have={};if(snap)snap.docs.forEach(d=>{if(d.exists)have[d.id]=d.data()});
+ const rc=have.core&&pj(have.core.json);
+ if(rc&&((rc.u||0)>(S.core.u||0)||(!S.core.profile.set&&rc.profile&&rc.profile.set))){S.core=rc;changed=true}else if(S.core.u)dirty.add('core');
+ const remoteDays={};for(const k in have)if(k.startsWith('m-')){const ds=pj(have[k].json)||{};Object.assign(remoteDays,ds);if(mergeDays(ds))changed=true}
+ for(const k in S.days){const r=remoteDays[k];if(!r||(S.days[k].u||0)>(r.u||0))dirty.add('m-'+monthOf(k))}
+ syncState=snap?'cloud':'error';persistLocal();loaded=true;if(dirty.size)flush();afterCloud(changed)}
+function afterCloud(changed){showLoader(false);route();if(S.core.profile.set)closeOnb();else openOnb()}
 let cur=todayKey();
 const day=k=>S.days[k]||(S.days[k]={foods:[],water:0,wo:null});
 const peek=k=>S.days[k]||{foods:[],water:0,wo:null};
@@ -736,10 +811,21 @@ const MEALS=['בוקר','צהריים','ערב','נשנוש'];
 const defMeal=()=>{const h=new Date().getHours();return h<11?'בוקר':h<16?'צהריים':h<21?'ערב':'נשנוש'};
 const allFoods=()=>[...S.core.myFoods.map(f=>Object.assign({mine:1},f)),...FOODS];
 function recentFoods(){const seen=new Map();for(const k of Object.keys(S.days).sort().reverse().slice(0,30))for(const f of S.days[k].foods.slice().reverse()){if(seen.size<10&&!seen.has(f.n))seen.set(f.n,f)}return [...seen.values()]}
-$('#fSearch').addEventListener('input',()=>{const q=$('#fSearch').value.trim(),box=$('#fRes');if(!q){box.innerHTML='';return}
- const res=allFoods().filter(f=>f.n.includes(q)).slice(0,10);
- box.innerHTML=`<div class="res">${res.length?res.map((f,i)=>`<button type="button" data-i="${i}"><span>${esc(f.n)}${f.mine?' <span class="pill">שלי</span>':''}</span><span class="mute small num">${f.serv?fmt(f.k)+' למנה':fmt(f.k)+' ל‑100ג׳'}</span></button>`).join(''):'<p class="mute small" style="padding:12px;margin:0">לא נמצא. נסו מילה אחרת או הוספה ידנית.</p>'}</div>`;
- box.querySelectorAll('button').forEach(b=>b.onclick=()=>addSheet(res[b.dataset.i]))});
+const norm=s=>String(s).replace(/[׳'"״`()\/.,-]/g,'').replace(/\s+/g,' ').trim();
+function searchFoods(q){const w=norm(q).split(' ').filter(Boolean);if(!w.length)return [];
+ const hit=allFoods().filter(f=>{const n=norm(f.n);return w.every(x=>n.includes(x))});
+ const sc=f=>{const n=norm(f.n);return (n.startsWith(w[0])?2:0)+(n.split(' ').some(x=>x.startsWith(w[0]))?1:0)};
+ return hit.sort((a,b)=>sc(b)-sc(a)).slice(0,20)}
+let fCat=null;
+function foodList(res,emptyMsg){const box=$('#fRes');
+ box.innerHTML=`<div class="res">${res.length?res.map((f,i)=>`<button type="button" data-i="${i}"><span>${esc(f.n)}${f.mine?' <span class="pill">שלי</span>':''}</span><span class="mute small num">${f.serv?fmt(f.k)+' למנה':f.u&&f.u[0]?fmt(f.k*f.u[0][1]/100)+' ל'+esc(f.u[0][0]):fmt(f.k)+' ל‑100ג׳'}</span></button>`).join(''):`<p class="mute small" style="padding:12px;margin:0">${emptyMsg}</p>`}</div>`;
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>addSheet(res[b.dataset.i]))}
+function rCats(){$('#fCats').innerHTML=FOODCATS.map(([c,n])=>`<button type="button" class="chip${fCat===c?' on':''}" data-cat="${c}">${n}</button>`).join('')+(S.core.myFoods.length?`<button type="button" class="chip${fCat==='mine'?' on':''}" data-cat="mine">⭐ שלי</button>`:'');
+ $$('#fCats [data-cat]').forEach(b=>b.onclick=()=>{fCat=fCat===b.dataset.cat?null:b.dataset.cat;$('#fSearch').value='';showCat()})}
+function showCat(){rCats();if(!fCat){$('#fRes').innerHTML='';return}
+ foodList(fCat==='mine'?S.core.myFoods.map(f=>Object.assign({mine:1},f)):FOODS.filter(f=>f.cat===fCat),'אין עדיין.')}
+$('#fSearch').addEventListener('input',()=>{const q=$('#fSearch').value.trim();if(!q){showCat();return}if(fCat){fCat=null;rCats()}
+ foodList(searchFoods(q),'לא נמצא. נסו מילה אחרת או הוספה ידנית.')});
 function addSheet(f,preset){const units=f.serv?[['מנה',0]]:[...(f.u||[]),['גרם',1]];let ui=0,q=1,meal=defMeal();
  if(preset&&preset.ui!=null&&!f.serv){ui=Math.min(preset.ui,units.length-1);q=preset.q}
  const calc=()=>{if(f.serv)return {k:f.k*q,p:f.p*q,f:f.f*q,c:f.c*q,desc:q===1?'מנה':q+' מנות'};const g=units[ui][1]*q,m=g/100,u=units[ui][0];
@@ -759,8 +845,8 @@ function addSheet(f,preset){const units=f.serv?[['מנה',0]]:[...(f.u||[]),['ג
    $$('#mC [data-m]').forEach(b=>b.onclick=()=>{meal=b.dataset.m;paint()})};
   $('#qM').onclick=()=>{q=Math.max(0,r1(q-step()));paint()};$('#qP').onclick=()=>{q=r1(q+step());paint()};
   $('#qI').oninput=()=>{q=Math.max(0,+$('#qI').value||0);nums()};
-  $('#sAdd').onclick=()=>{const c=calc();if(c.k<=0&&c.p<=0)return;day(cur).foods.push({id:uid(),n:f.n,q:c.desc,k:c.k,p:c.p,f:c.f,c:c.c,meal,src:{ui,q}});save(cur);
-   close();toast('נוסף ליומן',`${f.n} · ${fmt(c.k)} קק״ל`);$('#fSearch').value='';$('#fRes').innerHTML='';rFood()};
+  $('#sAdd').onclick=()=>{const c=calc();if(q<=0)return;day(cur).foods.push({id:uid(),n:f.n,q:c.desc,k:c.k,p:c.p,f:c.f,c:c.c,meal,src:{ui,q}});save(cur);
+   close();toast('נוסף ליומן',`${f.n} · ${fmt(c.k)} קק״ל`);$('#fSearch').value='';showCat();rFood()};
   paint()})}
 $('#manualBtn').onclick=()=>sheet(`<div class="row between"><h2 style="margin:0">הוספה ידנית</h2><button class="btn x" data-close aria-label="סגור">×</button></div>
  <form id="cForm"><div class="fgrid" style="margin-top:10px"><label class="f" style="grid-column:1/-1">מה אכלת? <input id="cName" required></label>
@@ -772,7 +858,7 @@ $('#manualBtn').onclick=()=>sheet(`<div class="row between"><h2 style="margin:0"
    day(cur).foods.push(Object.assign({id:uid(),q:'מנה',meal:defMeal()},o));save(cur);
    if($('#cSave').checked&&!S.core.myFoods.some(x=>x.n===n)){S.core.myFoods.unshift(Object.assign({serv:1},o));save('core')}
    close();toast('נוסף ליומן',n);rFood()})});
-function rFood(){const t=totals(cur),T=targets(cur),d=peek(cur);
+function rFood(){const t=totals(cur),T=targets(cur),d=peek(cur);rCats();
  $('#foodKcal').textContent=`${fmt(t.kcal)} / ${fmt(T.kcal)} קק״ל`;
  const rec=recentFoods();
  $('#recent').innerHTML=rec.length?`<p class="small mute" style="margin:0 0 8px">אכלת לאחרונה – לחיצה להוספה מהירה</p><div class="chips">${rec.map((f,i)=>`<button class="chip" data-r="${i}">${esc(f.n)}</button>`).join('')}</div>`:
@@ -867,7 +953,7 @@ $('#expBtn').onclick=async()=>{const ok=await saveFile(`mycoach-backup-${todayKe
 $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.core||!o.days)throw 0;S=Object.assign({mu:{}},o);
  Object.keys(S.days).forEach(k=>save(k));save('core');$('#bkMsg').textContent='הגיבוי נטען.';route()}catch(_){$('#bkMsg').textContent='הקובץ לא תקין.'}};
 $('#resetBtn').onclick=()=>$('#resetConfirm').hidden=false;$('#resetNo').onclick=()=>$('#resetConfirm').hidden=true;
-$('#resetYes').onclick=()=>{const months=[...new Set(Object.keys(S.days).map(monthOf))];S={core:freshCore(),days:{},mu:{}};months.forEach(m=>{S.mu[m]=Date.now();dirty.add('m-'+m)});save('core');$('#resetConfirm').hidden=true;cur=todayKey();location.hash='#today';openOnb()};
+$('#resetYes').onclick=()=>{const old=Object.keys(S.days),now=Date.now();S={core:freshCore(),days:{},mu:{}};old.forEach(k=>{S.days[k]={foods:[],water:0,wo:null,u:now};dirty.add('m-'+monthOf(k))});save('core');$('#resetConfirm').hidden=true;cur=todayKey();location.hash='#today';openOnb()};
 
 /* ================= notifications & reminders ================= */
 const canNotify=()=>!IN_CLAUDE&&'Notification' in window;
@@ -939,7 +1025,7 @@ function openOnb(){if(onbOpen)return;onbOpen=true;const p=Object.assign({},S.cor
  paint()}
 
 route();
-if(IN_CLAUDE){initCloud();setTimeout(()=>{if(syncState==='connecting'){syncState='local';afterCloud(false)}},10000)}
+if(IN_CLAUDE)initCloud();
 else if(!S.core.profile.set)openOnb();
 }
 </script>
