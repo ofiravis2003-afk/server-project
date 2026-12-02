@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b8a47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="המאמן שלי">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<!--APP-START-->
+<title>המאמן שלי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal coach + food diary
+   IDEA a sports-nutrition label meets a training card: clear numbers, green for food, orange for training, blue for water
+   PICTURE three concentric daily rings (calories, protein, water) + animated stick-figure exercise demos
+   COLOUR white / deep night ground, ink, green #0b8a47 leads, orange training, blue water
+   TYPE Rubik 800 display + Rubik text (Hebrew)
+   LAYOUT phone: green header band, content, fixed bottom tabs; laptop: top tabs, two-column cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b110d);--ink:light-dark(#0f1a13,#eaf3ec);--mute:light-dark(#566a5d,#9fb3a6);--line:light-dark(#dfe8e2,#223027);--card:light-dark(#f3f8f4,#121c15);--green:light-dark(#0b8a47,#3dcf80);--greenD:light-dark(#08703a,#2fb06b);--orange:light-dark(#e2580a,#ff8c42);--blue:light-dark(#1769e0,#5ea4ff);--yellow:light-dark(#b98000,#f2c043);--violet:light-dark(#7a3fd1,#b48cff);--head:light-dark(#0b8a47,#0f2a1a);--onHead:#ffffff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+#app{direction:rtl;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{background:var(--head);color:var(--onHead);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.datenav{display:flex;align-items:center;gap:6px}
+.datenav button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;min-width:44px;height:44px;font:inherit;font-size:20px;cursor:pointer}
+.datenav button:hover{background:rgba(255,255,255,.28)}
+.datenav .lbl{font-weight:500;min-width:9.5em;text-align:center;white-space:nowrap}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;color:var(--mute);text-decoration:none;font-size:13px;min-height:58px}
+nav.tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a.on{color:var(--green);font-weight:700}
+@media(min-width:820px){#app{padding-bottom:40px}nav.tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(6,auto);justify-content:start;gap:4px;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}nav.tabs a{flex-direction:row;font-size:15px;min-height:52px;padding:0 14px;gap:8px}}
+main{padding-block:22px}
+section.view[hidden]{display:none}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:700}
+h3{font-size:18px;margin:0 0 8px;font-weight:700}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer}
+.btn:hover{border-color:var(--green)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{background:var(--greenD)}
+.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.bl{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.x{border:0;background:none;color:var(--mute);min-width:40px;font-size:20px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 25%,var(--line));border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:70px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--green)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px}
+/* today */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
+@media(min-width:700px){.hero{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}}
+.rings{position:relative;aspect-ratio:1;max-width:340px;width:100%;margin:0 auto}
+.rings svg{width:100%;height:100%;display:block}
+.rings .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.big{font-size:clamp(40px,9vw,60px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.macro{display:grid;grid-template-columns:5.2em minmax(0,1fr) max-content;gap:10px;align-items:center;margin-bottom:12px}
+.bar{height:14px;border-radius:7px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:7px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.summary{font-size:17px;line-height:1.7}
+.summary b{font-weight:700}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:500;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.pill.or{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange)}
+.pill.bl{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.water{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.glasses{display:flex;gap:4px;flex-wrap:wrap}
+.glass{width:18px;height:26px;border:2px solid var(--blue);border-top:0;border-radius:0 0 5px 5px;position:relative;overflow:hidden}
+.glass.full::after{content:"";position:absolute;inset:4px 0 0;background:var(--blue)}
+.hist{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content max-content;gap:8px 12px;align-items:center;font-size:15px}
+.hist .h{color:var(--mute);font-size:13px}
+.hist .bar{height:12px;position:relative;overflow:visible}
+.hist .tgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+/* food */
+.meal{margin-top:14px}
+.meal h3{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+.fitem{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.fitem .n{font-weight:500;overflow-wrap:anywhere}
+.fitem .m{font-size:14px;color:var(--mute)}
+.sugg{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px;background:var(--bg)}
+.sugg button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer}
+.sugg button:hover,.sugg button.sel{background:color-mix(in srgb,var(--green) 12%,transparent)}
+.preview{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+/* training */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media(max-width:700px){.week{grid-template-columns:minmax(0,1fr)}}
+.wd{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+@media(max-width:700px){.wd{flex-direction:row;align-items:center}.wd .dn{width:4.5em;flex:none}.wd select{flex:1}}
+.wd.today{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.wd .dn{font-weight:700;font-size:14px}
+.wd select{font-size:14px;min-height:40px;padding:4px 6px}
+.wd.strength{border-inline-start:4px solid var(--orange)}
+.wd.run{border-inline-start:4px solid var(--blue)}
+.exrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.exrow .fig{width:96px;height:96px;background:var(--bg);border-radius:12px;border:1px solid var(--line);cursor:pointer}
+.sets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sets label{display:flex;align-items:center;gap:4px;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;cursor:pointer;background:var(--bg)}
+.done-banner{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green);border-radius:12px;padding:12px 14px;font-weight:700}
+.timer{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;max-width:420px;margin:0 auto;background:var(--orange);color:#fff;border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+@media(min-width:820px){.timer{bottom:20px}}
+.timer button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;min-height:38px;padding:0 12px;font:inherit;cursor:pointer}
+/* exercises */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:inherit;font-size:15px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.excard{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px;cursor:pointer;text-align:right;font:inherit;color:var(--ink)}
+.excard:hover{border-color:var(--green)}
+.excard .fig{width:100%;aspect-ratio:1;background:var(--bg);border-radius:10px;display:block}
+.excard b{display:block;margin-top:8px}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.overlay{align-items:center}}
+.sheet{background:var(--bg);color:var(--ink);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(16px,4vw) calc(22px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.sheet{border-radius:20px}}
+.sheet .bigfig{width:100%;max-width:360px;aspect-ratio:1;display:block;margin:0 auto;background:var(--card);border-radius:16px}
+.sheet ol,.sheet ul{padding-inline-start:22px;margin:6px 0 14px}
+.sheet li{margin-bottom:4px}
+/* reminders */
+.rem{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rem .t{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daysel{display:flex;gap:4px;flex-wrap:wrap}
+.daysel label{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;font-size:14px;cursor:pointer}
+.daysel input{display:none}
+.daysel label:has(input:checked){background:var(--green);color:#fff;border-color:var(--green)}
+.switch{position:relative;width:52px;height:30px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:15px;background:color-mix(in srgb,var(--ink) 20%,transparent);transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span::after{right:25px}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:440px;margin:0 auto;z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast b{display:block}
+.banner{background:color-mix(in srgb,var(--orange) 12%,transparent);border:1px solid color-mix(in srgb,var(--orange) 40%,transparent);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kv b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:500;min-height:36px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="top gut">
+    <div class="wrap toprow">
+      <h1>המאמן שלי</h1>
+      <div class="datenav" aria-label="בחירת יום">
+        <button id="dPrev" aria-label="יום קודם">›</button>
+        <span class="lbl" id="dLbl"></span>
+        <button id="dNext" aria-label="יום הבא">‹</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>היום</a>
+    <a href="#food" data-v="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 7 0 9v9"/></svg>תזונה</a>
+    <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>אימון</a>
+    <a href="#exercises" data-v="exercises"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M8 21l3-6 3 2 1 4M11 15l1-5 4 3 3-1M12 10l-4 1-2 3"/></svg>תרגילים</a>
+    <a href="#reminders" data-v="reminders"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg>תזכורות</a>
+    <a href="#profile" data-v="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>פרופיל</a>
+  </nav>
+
+  <main class="gut"><div class="wrap">
+
+    <section class="view" id="v-today">
+      <div id="profileBanner"></div>
+      <div class="hero">
+        <div class="rings" id="rings"></div>
+        <div>
+          <h2 id="todayTitle">סיכום יומי</h2>
+          <div id="macros"></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:18px">
+        <div class="card">
+          <h3>הסיכום שלך</h3>
+          <p class="summary" id="summaryText"></p>
+        </div>
+        <div class="card">
+          <h3>מים</h3>
+          <div class="water">
+            <div class="glasses" id="glasses"></div>
+          </div>
+          <p class="num" id="waterTxt" style="margin:8px 0"></p>
+          <div class="row">
+            <button class="btn bl" data-water="250">+ כוס (250 מ״ל)</button>
+            <button class="btn bl" data-water="500">+ בקבוק (500 מ״ל)</button>
+            <button class="btn sm x" data-water="-250" aria-label="הורד כוס">−</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>האימון של היום</h3>
+          <div id="todayWorkout"></div>
+        </div>
+        <div class="card">
+          <h3>7 הימים האחרונים</h3>
+          <div id="history"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-food" hidden>
+      <div class="grid2">
+        <div class="card">
+          <h2>הוספת מזון</h2>
+          <label class="f">חיפוש מאכל
+            <input id="fSearch" type="search" placeholder="למשל: חזה עוף, קוטג׳, פיתה…" autocomplete="off">
+          </label>
+          <div class="sugg" id="fSugg" hidden></div>
+          <div id="fPick" hidden>
+            <p style="margin:12px 0 6px"><b id="fName"></b> <span class="mute small" id="fBase"></span></p>
+            <div class="fgrid">
+              <label class="f">כמות <input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
+              <label class="f">יחידה <select id="fUnit"></select></label>
+              <label class="f">ארוחה <select id="fMeal"></select></label>
+            </div>
+            <div class="preview" id="fPrev"></div>
+            <button class="btn pri" id="fAdd">הוסף ליומן</button>
+          </div>
+          <details style="margin-top:16px">
+            <summary>הזנה ידנית / מאכל שלי</summary>
+            <form id="cForm" style="margin-top:10px">
+              <div class="fgrid">
+                <label class="f">שם <input id="cName" required></label>
+                <label class="f">קלוריות <input id="cK" type="number" inputmode="decimal" min="0" step="any" required></label>
+                <label class="f">חלבון (ג׳) <input id="cP" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+                <label class="f">שומן (ג׳) <input id="cF" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+                <label class="f">פחמימות (ג׳) <input id="cC" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+                <label class="f">ארוחה <select id="cMeal"></select></label>
+              </div>
+              <p class="small mute" style="margin:8px 0">הערכים הם למנה אחת כפי שאכלת.</p>
+              <label class="row small"><input type="checkbox" id="cSave" checked> שמור ברשימת המאכלים שלי</label>
+              <button class="btn pri" style="margin-top:10px">הוסף</button>
+            </form>
+          </details>
+        </div>
+        <div class="card">
+          <h2>יומן אכילה</h2>
+          <div class="kv" id="foodTotals"></div>
+          <div id="foodLog"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-train" hidden>
+      <div class="grid2">
+        <div class="card" style="grid-column:1/-1">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">התוכנית השבועית</h2>
+            <span class="pill or" id="weekNo"></span>
+          </div>
+          <p class="mute small" style="margin:6px 0 12px">אפשר לשנות כל יום – בחרו סוג אימון אחר מהרשימה והתוכנית מתעדכנת.</p>
+          <div class="week" id="week"></div>
+          <details style="margin-top:14px">
+            <summary>בנה תוכנית חדשה</summary>
+            <form id="planForm" class="fgrid" style="margin-top:10px;align-items:end">
+              <label class="f">אימונים בשבוע <select id="pDays"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+              <label class="f">רמה <select id="pLevel"><option value="beg">מתחיל</option><option value="int" selected>בינוני</option><option value="adv">מתקדם</option></select></label>
+              <label class="f">לשלב ריצה? <select id="pRun"><option value="1" selected>כן</option><option value="0">לא</option></select></label>
+              <button class="btn or">בנה תוכנית</button>
+            </form>
+          </details>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div id="workoutDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-exercises" hidden>
+      <h2>ספריית תרגילים</h2>
+      <p class="mute" style="margin-top:-6px">לחצו על תרגיל כדי לראות הדמיה גדולה, שלבי ביצוע וטעויות נפוצות.</p>
+      <div class="chips" id="chips"></div>
+      <div class="exgrid" id="exgrid"></div>
+    </section>
+
+    <section class="view" id="v-reminders" hidden>
+      <div class="grid2">
+        <div class="card">
+          <h2>תזכורות</h2>
+          <div id="permBox"></div>
+          <div id="remList"></div>
+        </div>
+        <div class="card">
+          <h3>תזכורת חדשה</h3>
+          <form id="rForm">
+            <div class="fgrid">
+              <label class="f">טקסט <input id="rLabel" required placeholder="למשל: לקחת ויטמינים"></label>
+              <label class="f">שעה <input id="rTime" type="time" required value="10:00"></label>
+            </div>
+            <p class="small mute" style="margin:10px 0 4px">ימים</p>
+            <div class="daysel" id="rDays"></div>
+            <button class="btn pri" style="margin-top:12px">הוסף תזכורת</button>
+          </form>
+          <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+          <h3>תזכורות גם כשהאפליקציה סגורה</h3>
+          <p class="small">התראות מהאתר מגיעות כשהוא פתוח (גם ברקע). כדי לקבל אותן גם כשהוא סגור לגמרי, ייצאו את התזכורות ליומן של הטלפון – היומן יקפיץ אותן בזמן.</p>
+          <button class="btn" id="icsBtn">ייצוא ליומן (‎.ics)</button>
+          <p class="small mute" id="icsMsg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-profile" hidden>
+      <div class="grid2">
+        <div class="card">
+          <h2>הפרטים שלי</h2>
+          <form id="profForm">
+            <div class="fgrid">
+              <label class="f">מין <select id="prSex"><option value="m">גבר</option><option value="f">אישה</option></select></label>
+              <label class="f">גיל <input id="prAge" type="number" inputmode="numeric" min="12" max="99" required></label>
+              <label class="f">משקל (ק״ג) <input id="prW" type="number" inputmode="decimal" min="30" max="250" step="any" required></label>
+              <label class="f">גובה (ס״מ) <input id="prH" type="number" inputmode="numeric" min="120" max="230" required></label>
+              <label class="f">רמת פעילות <select id="prAct"><option value="1.2">יושבני</option><option value="1.375">קלה (1–3 אימונים)</option><option value="1.55">בינונית (3–5)</option><option value="1.725">גבוהה (6–7)</option></select></label>
+              <label class="f">מטרה <select id="prGoal"><option value="cut">ירידה במשקל</option><option value="keep">שמירה</option><option value="bulk">עלייה במסה</option></select></label>
+            </div>
+            <button class="btn pri" style="margin-top:12px">שמור וחשב יעדים</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>היעדים היומיים</h2>
+          <div class="kv" id="tgtView"></div>
+          <p class="small mute" style="margin-top:10px">חישוב לפי נוסחת Mifflin‑St Jeor. חלבון 1.6–2 ג׳ לק״ג, שומן כ‑27% מהקלוריות, מים 35 מ״ל לק״ג (+500 ביום אימון). זו הערכה כללית – לא תחליף לייעוץ של דיאטנ/ית.</p>
+          <details>
+            <summary>לקבוע יעדים ידנית</summary>
+            <form id="tgtForm" class="fgrid" style="margin-top:10px;align-items:end">
+              <label class="f">קלוריות <input id="tK" type="number" min="800" max="6000"></label>
+              <label class="f">חלבון <input id="tP" type="number" min="20" max="400"></label>
+              <label class="f">מים (מ״ל) <input id="tW" type="number" min="500" max="8000" step="100"></label>
+              <button class="btn">שמור</button>
+            </form>
+          </details>
+        </div>
+        <div class="card">
+          <h3>גיבוי נתונים</h3>
+          <p class="small">כל הנתונים נשמרים רק במכשיר הזה. מומלץ לגבות מדי פעם.</p>
+          <div class="row">
+            <button class="btn" id="expBtn">הורד גיבוי</button>
+            <label class="btn" style="display:inline-flex;align-items:center">טען גיבוי<input type="file" id="impFile" accept="application/json" hidden></label>
+          </div>
+          <p class="small mute" id="bkMsg"></p>
+        </div>
+        <div class="card">
+          <h3>איפוס</h3>
+          <p class="small">מוחק את כל היומנים, התוכנית והתזכורות.</p>
+          <button class="btn" id="resetBtn">אפס הכל</button>
+          <div id="resetConfirm" hidden style="margin-top:10px" class="row"><span>בטוח?</span><button class="btn or sm" id="resetYes">כן, למחוק</button><button class="btn sm" id="resetNo">ביטול</button></div>
+        </div>
+      </div>
+    </section>
+
+  </div></main>
+</div>
+<div id="overlayHost"></div>
+<div id="timerHost"></div>
+<div id="toastHost"></div>
+
+<script>
+{
+document.documentElement.lang='he';document.documentElement.dir='rtl';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r0=n=>Math.round(n), r1=n=>Math.round(n*10)/10, fmt=n=>r0(n).toLocaleString('he-IL');
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const DSH=['א','ב','ג','ד','ה','ו','ש'];
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(k,n)=>{const d=parseKey(k);d.setDate(d.getDate()+n);return key(d)};
+const todayKey=()=>key(new Date());
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- food database (per 100 g, approximate) ---------- */
+const FOODS=[
+['חזה עוף (מבושל/צלוי)',165,31,3.6,0,[['מנה',150]]],['שניצל עוף',260,18,14,15,[['שניצל',120]]],['שווארמה עוף',220,24,13,2,[['מנה בפיתה (בשר בלבד)',150]]],
+['ביצה',143,12.6,9.5,0.7,[['ביצה',55]]],['חביתה (2 ביצים)',180,12,14,1,[['חביתה',120]]],['טונה במים',116,26,1,0,[['קופסה מסוננת',112]]],
+['סלמון',208,20,13,0,[['נתח',150]]],['בשר בקר טחון 15%',250,26,15,0,[['קציצה',90]]],['חזה הודו (פסטרמה)',100,20,1.5,2,[['פרוסה',15]]],
+['טופו',144,17,9,3,[['מנה',100]]],['קוטג׳ 5%',96,11,5,1.5,[['גביע',250],['כף',25]]],['גבינה לבנה 5%',96,9,5,4,[['כף',30]]],
+['גבינה צהובה 28%',350,26,28,0,[['פרוסה',20]]],['יוגורט חלבון',70,10,1.5,5,[['גביע',200]]],['יוגורט 3%',62,3.5,3,4.7,[['גביע',150]]],
+['חלב 3%',60,3.3,3,4.7,[['כוס',240]]],['שוקו',75,3.4,1.5,11.5,[['שקית/כוס',250]]],['קפה עם חלב',15,0.8,0.8,1.2,[['כוס',200]]],
+['אבקת חלבון',400,80,6,8,[['סקופ',30]]],['חטיף חלבון',380,33,12,35,[['חטיף',60]]],
+['לחם מלא',247,13,3.4,41,[['פרוסה',30]]],['לחם לבן',265,9,3.2,49,[['פרוסה',30]]],['פיתה',275,9,1.2,56,[['פיתה',70]]],
+['אורז לבן מבושל',130,2.7,0.3,28,[['כוס',160]]],['פסטה מבושלת',158,5.8,0.9,31,[['כוס',140]]],['קינואה מבושלת',120,4.4,1.9,21,[['כוס',185]]],
+['שיבולת שועל',379,13,6.5,67,[['חצי כוס',40]]],['קורנפלקס',357,7.5,0.4,84,[['קערה',30]]],['תפוח אדמה מבושל',87,1.9,0.1,20,[['יחידה',170]]],
+['בטטה אפויה',90,2,0.1,21,[['יחידה',150]]],['עדשים מבושלות',116,9,0.4,20,[['כוס',200]]],['חומוס (ממרח)',166,8,9.6,14,[['כף',30],['צלחת',150]]],
+['טחינה גולמית',595,17,54,21,[['כף',15]]],['פלאפל',333,13,18,32,[['כדור',17]]],['פיצה',266,11,10,33,[['משולש',110]]],
+['סלט ירקות (ללא רוטב)',25,1,0.2,5,[['קערה',200]]],['מלפפון',15,0.7,0.1,3.6,[['יחידה',120]]],['עגבנייה',18,0.9,0.2,3.9,[['יחידה',120]]],
+['בננה',89,1.1,0.3,23,[['יחידה',120]]],['תפוח',52,0.3,0.2,14,[['יחידה',180]]],['תפוז',47,0.9,0.1,12,[['יחידה',150]]],
+['ענבים',69,0.7,0.2,18,[['כוס',150]]],['תמר מג׳הול',277,1.8,0.2,75,[['תמר',24]]],['אבוקדו',160,2,15,9,[['חצי',70]]],
+['שמן זית',884,0,100,0,[['כף',14],['כפית',5]]],['שקדים',579,21,50,22,[['חופן',30]]],['חמאת בוטנים',588,25,50,20,[['כף',16]]],
+['במבה',536,15.6,33,40,[['שקית קטנה',25],['שקית גדולה',80]]]
+].map(([n,k,p,f,c,u])=>({n,k,p,f,c,u}));
+
+/* ---------- exercises with pose keyframes for the animated figure ---------- */
+const F=[[99,182],[103,182]], HANG=[[98,106],[101,106]], ST={hip:[95,101],t:0,feet:F};
+const P=(o)=>Object.assign({},ST,o);
+const EX=[
+{id:'squat',n:'סקוואט',g:'legs',mus:'ירך קדמית, ישבן, ירך אחורית',eq:'משקל גוף / משקולת',
+ steps:['עמדו ברוחב כתפיים, כפות הרגליים פתוחות מעט החוצה.','שאפו אוויר, הדקו בטן והתחילו לרדת עם האגן אחורה – כאילו מתיישבים על כיסא.','רדו עד שהירכיים מקבילות לרצפה (או כמה שנוח), הברכיים בכיוון האצבעות.','דחפו דרך כל כף הרגל ועלו חזרה, נשיפה בעלייה.'],
+ bad:['ברכיים שקורסות פנימה','עקבים שמתרוממים מהרצפה','גב שמתעגל בתחתית התנועה'],tip:'הסתכלו קדימה ושמרו על חזה פתוח.',
+ fr:[P({hands:[[147,58],[149,60]]}),P({hip:[76,140],t:42,hands:[[160,104],[162,106]]})]},
+{id:'lunge',n:'לאנג׳ (מכרע)',g:'legs',mus:'ירך קדמית, ישבן',eq:'משקל גוף / משקולות',
+ steps:['עמדו בצעד גדול: רגל אחת קדימה, השנייה מאחור על קצות האצבעות.','רדו ישר למטה עד שהברך האחורית כמעט נוגעת ברצפה.','הברך הקדמית נשארת מעל הקרסול והגו זקוף.','דחפו דרך העקב הקדמי ועלו. אחרי הסט – החליפו רגליים.'],
+ bad:['גו שנוטה קדימה','צעד קצר מדי','ברך קדמית שקורסת פנימה'],tip:'דמיינו שאתם יורדים במעלית – ישר למטה, לא קדימה.',
+ fr:[P({hip:[90,104],feet:[[120,182],[60,180]],hands:[[97,92],[99,92]],toes:[[131,185],[66,186]]}),P({hip:[90,140],feet:[[120,182],[60,180]],hands:[[97,128],[99,128]],toes:[[131,185],[66,186]]})]},
+{id:'rdl',n:'דדליפט רומני',g:'legs',mus:'ירך אחורית, ישבן, גב תחתון',eq:'מוט / משקולות',equip:'barbell',
+ steps:['החזיקו מוט או משקולות מול הירכיים, ברכיים כפופות קלות.','דחפו את האגן אחורה והורידו את המשקל צמוד לרגליים, הגב ישר.','רדו עד שמרגישים מתיחה בירך האחורית (בערך אמצע השוק).','כווצו ישבן ודחפו את האגן קדימה כדי לעלות.'],
+ bad:['גב מעוגל','כפיפת ברכיים כמו בסקוואט','המשקל מתרחק מהרגליים'],tip:'התנועה מהאגן – כמו לסגור דלת עם הישבן.',
+ fr:[P({hands:[[98,105],[100,105]]}),P({hip:[80,106],t:75,hands:[[127,148],[129,148]]})]},
+{id:'bridge',n:'גשר ישבן',g:'legs',mus:'ישבן, ירך אחורית',eq:'מזרן',equip:'mat',
+ steps:['שכבו על הגב, ברכיים כפופות וכפות רגליים על הרצפה.','הדקו בטן ודחפו דרך העקבים כדי להרים את האגן.','בשיא – קו ישר מהכתפיים לברכיים. החזיקו שנייה עם כיווץ ישבן.','רדו לאט.'],
+ bad:['קשת מוגזמת בגב התחתון','דחיפה דרך האצבעות במקום העקבים'],tip:'לגרסה קשה יותר – על רגל אחת.',
+ fr:[{hip:[104,176],t:-90,feet:[[150,182],[153,182]],hands:[[84,183],[86,183]]},{hip:[104,146],t:-118,feet:[[150,182],[153,182]],hands:[[86,183],[88,183]]}]},
+{id:'calf',n:'הרמות עקבים',g:'legs',mus:'תאומים (שוקיים)',eq:'משקל גוף',
+ steps:['עמדו זקוף, אפשר להיעזר בקיר לשיווי משקל.','עלו על קצות האצבעות הכי גבוה שאפשר.','החזיקו שנייה למעלה.','רדו לאט עד הסוף.'],
+ bad:['תנועה מהירה וקפיצית','טווח תנועה חלקי'],tip:'על מדרגה – טווח תנועה גדול יותר.',
+ fr:[P({hands:HANG,toes:[[111,185],[114,185]]}),P({hip:[95,91],feet:[[99,172],[103,172]],hands:[[98,96],[101,96]],toes:[[111,185],[114,185]]})]},
+{id:'pushup',n:'שכיבות סמיכה',g:'chest',mus:'חזה, כתפיים, יד אחורית',eq:'משקל גוף',
+ steps:['ידיים מעט רחבות מהכתפיים, גוף בקו ישר מהראש לעקבים.','הדקו בטן וישבן.','רדו עד שהחזה כמעט נוגע ברצפה, מרפקים בזווית של כ‑45° מהגוף.','דחפו חזרה למעלה עד יישור ידיים.'],
+ bad:['אגן שוקע או מורם','מרפקים פתוחים לצדדים ב‑90°','ראש שצונח קדימה'],tip:'קשה מדי? התחילו על הברכיים או עם ידיים על ספסל.',
+ fr:[{hip:[107,154],t:70,feet:[[30,180],[33,180]],toes:[[35,186],[38,186]],hands:[[150,184],[153,184]]},{hip:[112,174],t:85,feet:[[30,180],[33,180]],toes:[[35,186],[38,186]],hands:[[150,184],[153,184]]}]},
+{id:'bench',n:'לחיצת חזה במשקולות',g:'chest',mus:'חזה, כתפיים, יד אחורית',eq:'ספסל + משקולות',equip:'bench dumbbells',
+ steps:['שכבו על ספסל, כפות רגליים יציבות על הרצפה.','משקולות מעל החזה, ידיים ישרות.','הורידו לאט לצדי החזה, מרפקים בזווית של כ‑45°.','לחצו חזרה למעלה בנשיפה.'],
+ bad:['הקפצת המשקולות מהחזה','הרמת האגן מהספסל','מרפקים פתוחים מדי'],tip:'בלי ספסל? אפשר על הרצפה (פלור פרס).',
+ fr:[{hip:[118,136],t:-90,feet:[[158,182],[161,182]],hands:[[72,84],[75,84]]},{hip:[118,136],t:-90,feet:[[158,182],[161,182]],hands:[[76,116],[79,116]]}]},
+{id:'pullup',n:'מתח',g:'back',mus:'גב רחב, יד קדמית',eq:'מוט מתח',equip:'bar',noGround:1,
+ steps:['אחזו במוט מעט רחב מהכתפיים, כפות ידיים קדימה.','התחילו מתלייה מלאה ומשכו את השכמות למטה.','משכו את עצמכם עד שהסנטר מעל המוט.','רדו בשליטה עד יישור ידיים.'],
+ bad:['ניתורים ותנופה','חצי תנועה','כתפיים שעולות לאוזניים'],tip:'עוד לא מצליחים? גומיית עזר, או ירידות איטיות של 5 שניות.',
+ fr:[{hip:[100,122],t:0,feet:[[80,190],[84,190]],hands:[[102,20],[105,20]]},{hip:[100,86],t:0,feet:[[80,154],[84,154]],hands:[[102,20],[105,20]]}]},
+{id:'row',n:'חתירה בהטיה',g:'back',mus:'גב, יד קדמית, כתף אחורית',eq:'מוט / משקולות',equip:'barbell',
+ steps:['כופפו ברכיים קלות והטו את הגו קדימה, גב ישר.','ידיים ישרות מתחת לכתפיים עם מוט או משקולות.','משכו את המשקל לכיוון הבטן, מרפקים צמודים לגוף.','קרבו שכמות, החזיקו שנייה והורידו לאט.'],
+ bad:['גב מעוגל','תנופה של הגו','משיכה לחזה במקום לבטן'],tip:'חשבו "מרפקים לכיס האחורי".',
+ fr:[P({hip:[82,106],t:72,hands:[[128,146],[130,146]]}),P({hip:[82,106],t:72,hands:[[114,114],[116,114]]})]},
+{id:'ohp',n:'לחיצת כתפיים',g:'shoulders',mus:'כתפיים, יד אחורית',eq:'מוט / משקולות',equip:'barbell',
+ steps:['עמדו יציב, המשקל בגובה הכתפיים.','הדקו בטן וישבן.','לחצו את המשקל ישר מעל הראש עד יישור ידיים.','הורידו לאט חזרה לכתפיים.'],
+ bad:['קשת בגב התחתון','לחיצה קדימה במקום למעלה','קפיצה מהברכיים'],tip:'הזיזו את הראש מעט אחורה כשהמוט עובר ליד הפנים.',
+ fr:[P({hands:[[104,50],[106,50]]}),P({hands:[[97,0],[99,0]]})]},
+{id:'curl',n:'כפיפת מרפקים',g:'arms',mus:'יד קדמית (בייספס)',eq:'משקולות',equip:'dumbbells',
+ steps:['עמדו זקוף עם משקולות, כפות ידיים קדימה.','מרפקים צמודים לגוף.','כופפו והרימו את המשקולות לכתפיים.','הורידו לאט עד יישור.'],
+ bad:['תנופה עם הגב','מרפקים שזזים קדימה','ירידה מהירה'],tip:'הירידה האיטית בונה הכי הרבה.',
+ fr:[P({hands:[[97,106],[99,106]]}),P({hands:[[110,62],[112,62]]})]},
+{id:'triceps',n:'פשיטת מרפקים מעל הראש',g:'arms',mus:'יד אחורית (טרייספס)',eq:'משקולת',equip:'dumbbells',
+ steps:['החזיקו משקולת בשתי ידיים מעל הראש.','מרפקים מצביעים למעלה וצמודים לראש.','הורידו את המשקולת מאחורי הראש בכיפוף מרפקים.','פשטו חזרה למעלה.'],
+ bad:['מרפקים שנפתחים לצדדים','קשת בגב'],tip:'אפשר לבצע גם בישיבה.',
+ fr:[P({hands:[[93,0],[95,0]]}),P({hands:[[80,34],[82,34]]})]},
+{id:'plank',n:'פלאנק',g:'core',mus:'בטן, גב תחתון, כתפיים',eq:'מזרן',equip:'mat',
+ steps:['אמות על הרצפה, מרפקים מתחת לכתפיים.','גוף בקו ישר מהראש לעקבים.','הדקו בטן וישבן ונשמו כרגיל.','החזיקו את הזמן שנקבע.'],
+ bad:['אגן שוקע','ישבן גבוה מדי','עצירת נשימה'],tip:'עדיף 20 שניות מושלמות מדקה עקומה.',
+ fr:[{hip:[111,166],t:80,feet:[[30,180],[33,180]],toes:[[35,186],[38,186]],hands:[[182,183],[184,183]]},{hip:[111,162],t:79,feet:[[30,180],[33,180]],toes:[[35,186],[38,186]],hands:[[182,183],[184,183]]}]},
+{id:'crunch',n:'כפיפות בטן',g:'core',mus:'בטן ישרה',eq:'מזרן',equip:'mat',
+ steps:['שכבו על הגב, ברכיים כפופות.','ידיים על החזה או ליד הרקות – בלי למשוך את הצוואר.','הרימו את השכמות מהרצפה בעזרת הבטן.','רדו לאט.'],
+ bad:['משיכת הראש בידיים','עלייה עד ישיבה מלאה בתנופה'],tip:'נשפו את כל האוויר בעלייה.',
+ fr:[{hip:[112,176],t:-90,feet:[[158,182],[161,182]],hands:[[80,168],[82,168]]},{hip:[112,176],t:-62,feet:[[158,182],[161,182]],hands:[[86,150],[88,150]]}]},
+{id:'legraise',n:'הרמות רגליים',g:'core',mus:'בטן תחתונה, מכופפי ירך',eq:'מזרן',equip:'mat',
+ steps:['שכבו על הגב, ידיים לצד הגוף.','הצמידו את הגב התחתון לרצפה.','הרימו רגליים ישרות עד 90°.','הורידו לאט בלי לגעת ברצפה.'],
+ bad:['גב תחתון שמתרומם','תנופה'],tip:'קשה? כופפו מעט את הברכיים.',
+ fr:[{hip:[104,176],t:-90,feet:[[184,172],[186,172]],hands:[[80,183],[82,183]]},{hip:[104,176],t:-90,feet:[[112,96],[114,96]],hands:[[80,183],[82,183]]}]},
+{id:'run',n:'ריצה',g:'cardio',mus:'לב-ריאה, רגליים',eq:'נעלי ריצה',loop:1,dur:260,
+ steps:['גו זקוף עם הטיה קלה קדימה.','נחיתה מתחת לגוף – לא רחוק קדימה.','ידיים כפופות ב‑90°, נעות קדימה-אחורה (לא לרוחב).','צעדים קצרים ומהירים, נשימה רגועה.'],
+ bad:['צעדים ארוכים עם נחיתה על העקב','כתפיים מכווצות','להתחיל מהר מדי'],tip:'בריצה קלה – צריך להצליח לדבר במשפטים מלאים.',
+ fr:(()=>{const L=[[128,180],[100,182],[68,172],[86,140]],Hf=[120,80],Hm=[104,100],Hb=[80,92],hp=[[100,98],[100,94],[100,98],[100,94]],H=[[Hb,Hf],[Hm,Hm],[Hf,Hb],[Hm,Hm]];
+   return [0,1,2,3].map(i=>({hip:hp[i],t:12,feet:[L[i],L[(i+2)%4]],hands:[H[i][0],H[i][1]]}))})()}
+];
+const GROUPS={all:'הכל',legs:'רגליים',chest:'חזה',back:'גב',shoulders:'כתפיים',arms:'ידיים',core:'בטן',cardio:'אירובי'};
+const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
+
+/* ---------- figure engine ---------- */
+const LEN={torso:48,thigh:42,shin:42,ua:28,fa:26,neck:14,head:9},GROUND=186;
+function ik(R,T,a,b,s){let dx=T[0]-R[0],dy=T[1]-R[1],d=Math.hypot(dx,dy)||0.001;d=Math.min(d,a+b-0.01);d=Math.max(d,Math.abs(a-b)+0.01);
+ const th=Math.atan2(dy,dx),al=Math.acos((a*a+d*d-b*b)/(2*a*d));return [R[0]+a*Math.cos(th+s*al),R[1]+a*Math.sin(th+s*al)]}
+const lerp=(a,b,k)=>a+(b-a)*k, lp=(p,q,k)=>[lerp(p[0],q[0],k),lerp(p[1],q[1],k)];
+function mix(A,B,k){const o={hip:lp(A.hip,B.hip,k),t:lerp(A.t,B.t,k),feet:[lp(A.feet[0],B.feet[0],k),lp(A.feet[1],B.feet[1],k)],hands:[lp(A.hands[0],B.hands[0],k),lp(A.hands[1],B.hands[1],k)]};
+ if(A.toes&&B.toes)o.toes=[lp(A.toes[0],B.toes[0],k),lp(A.toes[1],B.toes[1],k)];return o}
+function solve(p){const tr=p.t*Math.PI/180,dir=[Math.sin(tr),-Math.cos(tr)],sh=[p.hip[0]+LEN.torso*dir[0],p.hip[1]+LEN.torso*dir[1]],hd=[sh[0]+LEN.neck*dir[0],sh[1]+LEN.neck*dir[1]];
+ const legs=[0,1].map(i=>{const an=p.feet[i],kn=ik(p.hip,an,LEN.thigh,LEN.shin,-1);let toe;
+   if(p.toes)toe=p.toes[i];else{let vx=an[0]-kn[0],vy=an[1]-kn[1],m=Math.hypot(vx,vy)||1;toe=[an[0]+11*vy/m,Math.min(GROUND,an[1]-11*vx/m)]}
+   return [p.hip,kn,an,toe]});
+ const arms=[0,1].map(i=>{const h=p.hands[i];return [sh,ik(sh,h,LEN.ua,LEN.fa,1),h]});
+ return {sh,hd,legs,arms,hip:p.hip}}
+const pts=a=>a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+function makeFig(svg,ex){
+ svg.setAttribute('viewBox','0 -18 200 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','הדמיה: '+ex.n);
+ const eq=(ex.equip||'').split(' ');let s='';
+ if(!ex.noGround)s+=`<line x1="6" y1="${GROUND+3}" x2="194" y2="${GROUND+3}" stroke="var(--line)" stroke-width="3"/>`;
+ if(eq.includes('mat'))s+=`<rect x="20" y="${GROUND-1}" width="170" height="4" rx="2" fill="var(--green)" opacity=".35"/>`;
+ if(eq.includes('bench'))s+=`<rect x="30" y="141" width="112" height="8" rx="3" fill="var(--mute)"/><rect x="40" y="149" width="6" height="38" fill="var(--mute)"/><rect x="126" y="149" width="6" height="38" fill="var(--mute)"/>`;
+ if(eq.includes('bar'))s+=`<line x1="60" y1="18" x2="150" y2="18" stroke="var(--mute)" stroke-width="5" stroke-linecap="round"/><line x1="62" y1="18" x2="62" y2="-18" stroke="var(--mute)" stroke-width="4"/><line x1="148" y1="18" x2="148" y2="-18" stroke="var(--mute)" stroke-width="4"/>`;
+ const body=(cls,op)=>`<g class="${cls}" opacity="${op}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <polyline data-k="l1" stroke="var(--mute)" stroke-width="7"/><polyline data-k="a1" stroke="var(--mute)" stroke-width="6"/>
+  <line data-k="tr" stroke="var(--ink)" stroke-width="10"/><circle data-k="hd" r="${LEN.head}" fill="var(--ink)" stroke="none"/>
+  <polyline data-k="l0" stroke="var(--ink)" stroke-width="7"/><g data-k="eq"></g><polyline data-k="a0" stroke="var(--ink)" stroke-width="6"/></g>`;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ svg.innerHTML=s+(reduce?body('ghost',.3):'')+body('main',1);
+ const grab=g=>g&&Object.fromEntries([...g.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e]));
+ const f={svg,ex,main:grab(svg.querySelector('.main')),ghost:grab(svg.querySelector('.ghost')),reduce};
+ if(reduce){draw(f.ghost,ex.fr[ex.fr.length>2?2:1],eq);draw(f.main,ex.fr[0],eq)}else drawAt(f,0);
+ return f}
+function draw(R,pose,eq){const S=solve(pose);
+ R.tr.setAttribute('x1',S.hip[0]);R.tr.setAttribute('y1',S.hip[1]);R.tr.setAttribute('x2',S.sh[0]);R.tr.setAttribute('y2',S.sh[1]);
+ R.hd.setAttribute('cx',S.hd[0]);R.hd.setAttribute('cy',S.hd[1]);
+ R.l0.setAttribute('points',pts(S.legs[0]));R.l1.setAttribute('points',pts(S.legs[1]));
+ R.a0.setAttribute('points',pts(S.arms[0]));R.a1.setAttribute('points',pts(S.arms[1]));
+ let e='';const h=S.arms[0][2],h2=S.arms[1][2];
+ if(eq.includes('barbell'))e=`<circle cx="${h[0]}" cy="${h[1]}" r="15" fill="var(--orange)" opacity=".9"/><circle cx="${h[0]}" cy="${h[1]}" r="4" fill="var(--bg)"/>`;
+ if(eq.includes('dumbbells'))for(const q of [h2,h])e+=`<rect x="${q[0]-9}" y="${q[1]-5}" width="18" height="10" rx="4" fill="var(--orange)"/>`;
+ R.eq.innerHTML=e}
+function drawAt(f,ms){const ex=f.ex,fr=ex.fr,n=fr.length;let pose;
+ if(ex.loop){const d=ex.dur||300,ph=(ms/d)%n,i=Math.floor(ph),k=ph-i;pose=mix(fr[i],fr[(i+1)%n],(1-Math.cos(k*Math.PI))/2)}
+ else{const d=ex.dur||1300,cyc=(ms/d)%2,k=cyc<1?cyc:2-cyc;const e=(1-Math.cos(Math.min(1,k*1.15)*Math.PI))/2;pose=mix(fr[0],fr[1],e)}
+ draw(f.main,pose,(ex.equip||'').split(' '))}
+let FIGS=[];
+function mountFigs(root){root.querySelectorAll('svg[data-ex]').forEach(svg=>{const ex=EXM[svg.dataset.ex];if(ex)FIGS.push(makeFig(svg,ex))})}
+let lastT=0;
+function loop(t){if(t-lastT>30){lastT=t;FIGS=FIGS.filter(f=>f.svg.isConnected);for(const f of FIGS)if(!f.reduce&&f.svg.getBoundingClientRect().bottom>0&&f.svg.getBoundingClientRect().top<innerHeight)drawAt(f,t)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- training plan ---------- */
+const DT={
+ push:{n:'חזה + כתפיים + יד אחורית',k:'strength',ex:['pushup','bench','ohp','triceps','plank']},
+ pull:{n:'גב + יד קדמית',k:'strength',ex:['pullup','row','curl','legraise']},
+ legs:{n:'רגליים',k:'strength',ex:['squat','lunge','rdl','bridge','calf']},
+ upper:{n:'פלג גוף עליון',k:'strength',ex:['pushup','row','ohp','pullup','curl','triceps']},
+ lower:{n:'פלג גוף תחתון + בטן',k:'strength',ex:['squat','rdl','lunge','bridge','calf','legraise']},
+ fullA:{n:'כל הגוף A',k:'strength',ex:['squat','pushup','row','bridge','plank']},
+ fullB:{n:'כל הגוף B',k:'strength',ex:['lunge','bench','pullup','ohp','rdl','crunch']},
+ easy:{n:'ריצה קלה',k:'run'},
+ intervals:{n:'ריצת אינטרוולים',k:'run'},
+ long:{n:'ריצה ארוכה',k:'run'},
+ rest:{n:'מנוחה',k:'rest'}
+};
+const TPL={3:{1:['fullA','rest','easy','rest','fullB','rest','rest'],0:['fullA','rest','fullB','rest','fullA','rest','rest']},
+ 4:{1:['upper','easy','rest','lower','rest','long','rest'],0:['upper','lower','rest','upper','lower','rest','rest']},
+ 5:{1:['push','intervals','legs','rest','pull','long','rest'],0:['push','pull','legs','rest','upper','lower','rest']},
+ 6:{1:['push','pull','intervals','legs','upper','long','rest'],0:['push','pull','legs','push','pull','legs','rest']}};
+const LVL={beg:{n:'מתחיל',sets:3,reps:'10–12',rest:60,easy:3,long:4,int:[6,200]},int:{n:'בינוני',sets:4,reps:'8–12',rest:75,easy:5,long:8,int:[6,400]},adv:{n:'מתקדם',sets:4,reps:'6–10',rest:90,easy:7,long:12,int:[8,400]}};
+function rx(id,lv){const L=LVL[lv];if(id==='plank')return {sets:3,reps:{beg:'30 שניות',int:'45 שניות',adv:'60 שניות'}[lv]};
+ if(id==='pullup'&&lv==='beg')return {sets:3,reps:'מקסימום (או עם גומייה)'};
+ if(id==='calf'||id==='crunch')return {sets:L.sets,reps:'15–20'};if(id==='legraise')return {sets:3,reps:'10–15'};
+ if(id==='lunge')return {sets:L.sets,reps:L.reps+' לכל רגל'};return {sets:L.sets,reps:L.reps}}
+function weekIdx(k){const s=parseKey(S.plan.start),d=parseKey(k);return Math.max(0,Math.floor((d-s)/864e5/7))}
+function runFactor(w){let f=Math.min(1.6,1+0.07*w);if(w%4===3)f*=0.8;return f}
+const half=x=>Math.round(x*2)/2;
+function runInfo(type,k){const L=LVL[S.plan.level],f=runFactor(weekIdx(k));
+ if(type==='easy'){const km=half(L.easy*f);return {km,txt:`${km} ק״מ בקצב שיחה – אפשר לדבר בזמן הריצה.`}}
+ if(type==='long'){const km=half(L.long*f);return {km,txt:`${km} ק״מ לאט ובנחת. המטרה היא סיבולת, לא מהירות.`}}
+ const [n,m]=L.int,reps=n+(f>1.25?2:0),km=half(2+reps*m*2/1000);
+ return {km,txt:`חימום 1 ק״מ קל → ${reps}×${m} מ׳ מהיר עם 90 שניות הליכה/ג׳וג ביניהם → שחרור 1 ק״מ. בערך ${km} ק״מ סה״כ.`}}
+const dayType=k=>S.plan.days[parseKey(k).getDay()];
+
+/* ---------- state ---------- */
+const KEY='mycoach-v1';
+function defReminders(){const all=[0,1,2,3,4,5,6];return [
+ {id:'w',kind:'water',label:'לשתות מים 💧',time:'09:00',every:120,to:'21:00',days:all,on:true},
+ {id:'b',kind:'meal',label:'ארוחת בוקר – לא לשכוח לרשום',time:'08:30',days:all,on:true},
+ {id:'l',kind:'meal',label:'ארוחת צהריים – לרשום מה אכלתי',time:'13:30',days:all,on:true},
+ {id:'d',kind:'meal',label:'ארוחת ערב – לרשום מה אכלתי',time:'19:30',days:all,on:true},
+ {id:'t',kind:'workout',label:'זמן אימון',time:'18:00',days:all,on:true},
+ {id:'s',kind:'summary',label:'הסיכום היומי שלך',time:'21:30',days:all,on:true}]}
+function fresh(){const t=todayKey(),d=parseKey(t);d.setDate(d.getDate()-d.getDay());
+ return {v:1,profile:{set:false,sex:'m',age:28,w:75,h:175,act:'1.55',goal:'keep'},tgtOverride:null,days:{},myFoods:[],
+  plan:{level:'int',run:1,n:4,start:key(d),days:TPL[4][1].slice()},reminders:defReminders(),fired:{}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.v)S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let cur=todayKey();
+const day=k=>S.days[k]||(S.days[k]={foods:[],water:0,wo:null});
+const peek=k=>S.days[k]||{foods:[],water:0,wo:null};
+
+function targets(k){const p=S.profile;const bmr=10*p.w+6.25*p.h-5*p.age+(p.sex==='m'?5:-161);
+ let kcal=bmr*Number(p.act)+({cut:-450,keep:0,bulk:300}[p.goal]);
+ let prot=p.w*(p.goal==='keep'?1.6:2.0),fat=kcal*0.27/9,carb=Math.max(0,(kcal-prot*4-fat*9)/4),water=p.w*35;
+ const o=S.tgtOverride;if(o){if(o.k)kcal=o.k;if(o.p)prot=o.p;if(o.w)water=o.w;fat=kcal*0.27/9;carb=Math.max(0,(kcal-prot*4-fat*9)/4)}
+ if(k&&DT[dayType(k)].k!=='rest')water+=500;
+ return {kcal:r0(kcal),prot:r0(prot),fat:r0(fat),carb:r0(carb),water:Math.round(water/50)*50}}
+function totals(k){const d=peek(k);return d.foods.reduce((a,f)=>({kcal:a.kcal+f.k,prot:a.prot+f.p,fat:a.fat+f.f,carb:a.carb+f.c}),{kcal:0,prot:0,fat:0,carb:0})}
+
+/* ---------- UI: toast, router ---------- */
+function toast(title,body){const h=$('#toastHost');h.innerHTML=`<div class="toast" role="status"><b>${esc(title)}</b>${esc(body||'')}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>h.innerHTML='',5000)}
+const VIEWS=['today','food','train','exercises','reminders','profile'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));render(v)}
+addEventListener('hashchange',route);
+function dateLabel(k){const t=todayKey();const d=parseKey(k);const rel=k===t?'היום':k===addDays(t,-1)?'אתמול':k===addDays(t,1)?'מחר':'';
+ return (rel?rel+' · ':'')+'יום '+DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)}
+$('#dPrev').onclick=()=>{cur=addDays(cur,-1);route()};
+$('#dNext').onclick=()=>{cur=addDays(cur,1);route()};
+function render(v){$('#dLbl').textContent=dateLabel(cur);({today:rToday,food:rFood,train:rTrain,exercises:rEx,reminders:rRem,profile:rProf})[v]()}
+
+/* ---------- TODAY ---------- */
+function ringSvg(T,t,w){const C=[['var(--green)',t.kcal/T.kcal,46],['var(--orange)',t.prot/T.prot,36],['var(--blue)',w/T.water,26]];
+ return `<svg viewBox="0 0 100 100">${C.map(([c,v,r])=>{const L=2*Math.PI*r,p=Math.min(1,v||0);
+  return `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-opacity=".15" stroke-width="7.5"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="${(L*p).toFixed(2)} ${L.toFixed(2)}" transform="rotate(-90 50 50)"/>`}).join('')}</svg>`}
+function rToday(){const T=targets(cur),t=totals(cur),d=peek(cur);
+ $('#profileBanner').innerHTML=S.profile.set?'':`<div class="banner">היעדים מחושבים לפי פרופיל לדוגמה. <a href="#profile">מלאו גיל, משקל וגובה</a> כדי שיתאימו לכם.</div>`;
+ $('#todayTitle').textContent=cur===todayKey()?'סיכום יומי':'סיכום ל'+dateLabel(cur).replace('יום ','');
+ $('#rings').innerHTML=ringSvg(T,t,d.water)+`<div class="mid"><div class="big num">${fmt(t.kcal)}</div><div class="mute small">מתוך ${fmt(T.kcal)} קק״ל</div><div class="small" style="margin-top:4px;color:var(--green);font-weight:700">${t.kcal<=T.kcal?'נותרו '+fmt(T.kcal-t.kcal):'חריגה של '+fmt(t.kcal-T.kcal)}</div></div>`;
+ const M=[['קלוריות',t.kcal,T.kcal,'קק״ל','var(--green)'],['חלבון',t.prot,T.prot,'ג׳','var(--orange)'],['פחמימות',t.carb,T.carb,'ג׳','var(--violet)'],['שומן',t.fat,T.fat,'ג׳','var(--yellow)'],['מים',d.water/1000,T.water/1000,'ליטר','var(--blue)']];
+ $('#macros').innerHTML=M.map(([n,v,g,u,c])=>`<div class="macro"><span>${n}</span><div class="bar"><i style="width:${Math.min(100,v/g*100||0)}%;background:${c}"></i></div><span class="num small">${u==='ליטר'?r1(v):fmt(v)} / ${u==='ליטר'?r1(g):fmt(g)} ${u}</span></div>`).join('');
+ $('#summaryText').innerHTML=summaryHtml(cur);
+ const gl=Math.ceil(T.water/250),full=Math.floor(d.water/250);
+ $('#glasses').innerHTML=Array.from({length:Math.max(gl,full)},(_,i)=>`<span class="glass${i<full?' full':''}"></span>`).join('');
+ $('#waterTxt').textContent=`${r1(d.water/1000)} מתוך ${r1(T.water/1000)} ליטר (${full} כוסות)`;
+ $('#todayWorkout').innerHTML=woCard(cur);
+ hist()}
+function summaryText(k){const T=targets(k),t=totals(k),d=peek(k),dt=DT[dayType(k)],wo=d.wo;
+ const parts=[];const isT=k===todayKey();
+ parts.push(`${isT?'היום':'ביום הזה'} אכלת ${fmt(t.kcal)} קלוריות (${r0(t.kcal/T.kcal*100||0)}% מהיעד), ${fmt(t.prot)} גרם חלבון, ${fmt(t.carb)} גרם פחמימות ו‑${fmt(t.fat)} גרם שומן.`);
+ parts.push(`שתית ${r1(d.water/1000)} ליטר מים מתוך ${r1(T.water/1000)}.`);
+ if(dt.k==='rest')parts.push('זה יום מנוחה – הגוף בונה את עצמו עכשיו.');
+ else if(wo&&wo.done)parts.push(`האימון (${wo.name}) בוצע${wo.km?` – ${wo.km} ק״מ`:''}${wo.min?` ב‑${wo.min} דקות`:''}. כל הכבוד!`);
+ else parts.push(`האימון של היום: ${dt.n} – עוד לא סומן כבוצע.`);
+ return parts}
+function summaryHtml(k){const T=targets(k),t=totals(k),d=peek(k);const p=summaryText(k).map(esc);
+ const tips=[];const pm=T.prot-t.prot,wm=T.water-d.water;
+ if(d.foods.length===0)tips.push('עוד לא נרשם אוכל ליום הזה – עברו ללשונית <a href="#food">תזונה</a>.');
+ else{if(pm>25)tips.push(`חסרים לך כ‑${fmt(pm)} גרם חלבון. למשל: גביע קוטג׳ (${fmt(27.5)} ג׳) או קופסת טונה (${fmt(29)} ג׳).`);
+  if(t.kcal>T.kcal*1.1)tips.push('עברת את יעד הקלוריות ביותר מ‑10%. מחר נאזן.');}
+ if(wm>500&&d.foods.length)tips.push(`נשארו עוד ${r1(wm/1000)} ליטר מים – בערך ${Math.ceil(wm/250)} כוסות.`);
+ return p.join(' ')+(tips.length?'<br><br><b>מה הלאה:</b> '+tips.join(' '):'')}
+document.querySelectorAll('[data-water]').forEach(b=>b.onclick=()=>{const d=day(cur);d.water=Math.max(0,d.water+Number(b.dataset.water));save();rToday()});
+function hist(){const rows=[];for(let i=6;i>=0;i--){const k=addDays(cur,-i),T=targets(k),t=totals(k),d=peek(k),dt=DT[dayType(k)];
+  const max=T.kcal*1.4,w=Math.min(100,t.kcal/max*100),tg=T.kcal/max*100;
+  const st=dt.k==='rest'?'<span class="mute">מנוחה</span>':(d.wo&&d.wo.done?'<span style="color:var(--green)">✓ אימון</span>':'<span class="mute">—</span>');
+  rows.push(`<span>${DSH[parseKey(k).getDay()]}׳ ${parseKey(k).getDate()}/${parseKey(k).getMonth()+1}</span><div class="bar"><i style="width:${w}%;background:${t.kcal>T.kcal*1.1?'var(--orange)':'var(--green)'}"></i><span class="tgt" style="right:${tg}%"></span></div><span class="num small">${fmt(t.kcal)}</span><span class="num small">${fmt(t.prot)}ג׳</span><span class="small">${st}</span>`)}
+ $('#history').innerHTML=`<div class="hist"><span class="h">יום</span><span class="h">קלוריות (הקו = יעד)</span><span class="h">קק״ל</span><span class="h">חלבון</span><span class="h">אימון</span>${rows.join('')}</div>`}
+
+/* ---------- FOOD ---------- */
+const MEALS=['בוקר','צהריים','ערב','נשנוש'];
+function defMeal(){const h=new Date().getHours();return h<11?'בוקר':h<16?'צהריים':h<21?'ערב':'נשנוש'}
+['#fMeal','#cMeal'].forEach(s=>$(s).innerHTML=MEALS.map(m=>`<option>${m}</option>`).join(''));
+let picked=null;
+function allFoods(){return [...S.myFoods.map(f=>Object.assign({mine:1},f)),...FOODS]}
+$('#fSearch').addEventListener('input',()=>{const q=$('#fSearch').value.trim();const box=$('#fSugg');
+ if(!q){box.hidden=true;return}
+ const res=allFoods().filter(f=>f.n.includes(q)).slice(0,12);
+ box.hidden=false;box.innerHTML=res.length?res.map((f,i)=>`<button type="button" data-i="${i}"><span>${esc(f.n)}${f.mine?' <span class="pill">שלי</span>':''}</span><span class="mute small num">${f.serv?fmt(f.k)+' למנה':fmt(f.k)+' ל‑100ג׳'}</span></button>`).join(''):'<p class="mute small" style="padding:10px">לא נמצא. אפשר להוסיף ידנית למטה.</p>';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(res[b.dataset.i]))});
+function pick(f){picked=f;$('#fSugg').hidden=true;$('#fPick').hidden=false;$('#fName').textContent=f.n;
+ $('#fBase').textContent=f.serv?`(${fmt(f.k)} קק״ל למנה)`:`(${fmt(f.k)} קק״ל ל‑100 ג׳)`;
+ const units=f.serv?[['מנה',0]]:[...(f.u||[]),['גרם',1]];
+ $('#fUnit').innerHTML=units.map(([n,g],i)=>`<option value="${i}" data-g="${g}">${esc(n)}${g>1?` (${g} ג׳)`:''}</option>`).join('');
+ $('#fQty').value=1;$('#fMeal').value=defMeal();fPrev()}
+function calcPicked(){const f=picked,q=Number($('#fQty').value)||0;if(f.serv)return {g:0,k:f.k*q,p:f.p*q,f:f.f*q,c:f.c*q,desc:q+' מנות'};
+ const o=$('#fUnit').selectedOptions[0],g=Number(o.dataset.g)*q,m=g/100,u=o.textContent.split(' (')[0];
+ return {g,k:f.k*m,p:f.p*m,f:f.f*m,c:f.c*m,desc:u==='גרם'?`${fmt(g)} ג׳`:`${q} × ${u} (${fmt(g)} ג׳)`}}
+function fPrev(){if(!picked)return;const c=calcPicked();$('#fPrev').innerHTML=`<span class="pill">${fmt(c.k)} קק״ל</span><span class="pill or">${r1(c.p)} חלבון</span><span class="pill" style="color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,transparent)">${r1(c.c)} פחמ׳</span><span class="pill" style="color:var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,transparent)">${r1(c.f)} שומן</span>`}
+$('#fUnit').onchange=()=>{const g=Number($('#fUnit').selectedOptions[0].dataset.g);$('#fQty').value=g===1?100:1;fPrev()};
+$('#fQty').oninput=fPrev;
+$('#fAdd').onclick=()=>{if(!picked)return;const c=calcPicked();if(c.k<=0&&c.p<=0)return;
+ day(cur).foods.push({id:uid(),n:picked.n,q:c.desc,k:c.k,p:c.p,f:c.f,c:c.c,meal:$('#fMeal').value});save();
+ toast('נוסף ליומן',`${picked.n} – ${fmt(c.k)} קק״ל`);picked=null;$('#fPick').hidden=true;$('#fSearch').value='';rFood()};
+$('#cForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#cName').value.trim();if(!n)return;
+ const o={n,k:+$('#cK').value||0,p:+$('#cP').value||0,f:+$('#cF').value||0,c:+$('#cC').value||0};
+ day(cur).foods.push(Object.assign({id:uid(),q:'מנה',meal:$('#cMeal').value},o));
+ if($('#cSave').checked&&!S.myFoods.some(x=>x.n===n))S.myFoods.unshift(Object.assign({serv:1},o));
+ save();e.target.reset();$('#cSave').checked=true;toast('נוסף ליומן',n);rFood()});
+function rFood(){const t=totals(cur),T=targets(cur),d=peek(cur);$('#cMeal').value=defMeal();
+ $('#foodTotals').innerHTML=[['קלוריות',t.kcal,T.kcal],['חלבון',t.prot,T.prot],['פחמימות',t.carb,T.carb],['שומן',t.fat,T.fat]].map(([n,v,g])=>`<div><span class="small mute">${n}</span><b>${fmt(v)}</b><span class="small mute num">מתוך ${fmt(g)}</span></div>`).join('');
+ if(!d.foods.length){$('#foodLog').innerHTML=`<div class="empty" style="margin-top:14px">עוד לא נרשם אוכל ל${esc(dateLabel(cur))}.<br>חפשו מאכל מימין (או למעלה בטלפון) והוסיפו.</div>`;return}
+ $('#foodLog').innerHTML=MEALS.map(m=>{const it=d.foods.filter(f=>f.meal===m);if(!it.length)return'';const s=it.reduce((a,f)=>a+f.k,0);
+  return `<div class="meal"><h3><span>${m}</span><span class="small mute num">${fmt(s)} קק״ל</span></h3>${it.map(f=>`<div class="fitem"><div><div class="n">${esc(f.n)}</div><div class="m">${esc(f.q)} · ח׳ ${r1(f.p)} · פ׳ ${r1(f.c)} · ש׳ ${r1(f.f)}</div></div><span class="num">${fmt(f.k)}</span><button class="btn x" data-del="${esc(f.id)}" aria-label="מחק">×</button></div>`).join('')}</div>`}).join('');
+ $$('#foodLog [data-del]').forEach(b=>b.onclick=()=>{const d=day(cur);d.foods=d.foods.filter(f=>f.id!==b.dataset.del);save();rFood()})}
+
+/* ---------- TRAIN ---------- */
+function woCard(k){const tp=dayType(k),dt=DT[tp],d=peek(k);
+ if(dt.k==='rest')return `<p><span class="pill">מנוחה</span></p><p class="small">יום מנוחה. הליכה קלה, מתיחות ושינה טובה עושים את ההבדל.</p>`;
+ const done=d.wo&&d.wo.done;
+ if(dt.k==='run'){const r=runInfo(tp,k);return `<p><span class="pill bl">${esc(dt.n)}</span> <b class="num">${r.km} ק״מ</b></p><p class="small">${esc(r.txt)}</p>${done?'<div class="done-banner">✓ בוצע</div>':'<a class="btn pri" href="#train">לאימון</a>'}`}
+ return `<p><span class="pill or">${esc(dt.n)}</span></p><p class="small">${dt.ex.map(i=>esc(EXM[i].n)).join(' · ')}</p>${done?'<div class="done-banner">✓ בוצע</div>':'<a class="btn pri" href="#train">לאימון</a>'}`}
+function rTrain(){const sel=Object.entries(DT).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+ const base=parseKey(cur);base.setDate(base.getDate()-base.getDay());
+ $('#weekNo').textContent=`שבוע ${weekIdx(cur)+1} בתוכנית · רמה: ${LVL[S.plan.level].n}`;
+ $('#week').innerHTML=S.plan.days.map((tp,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);const k=key(d);
+  return `<div class="wd ${DT[tp].k}${k===cur?' today':''}"><span class="dn">${DAYS[i]} <span class="mute small">${d.getDate()}/${d.getMonth()+1}</span></span><select data-day="${i}" aria-label="אימון ליום ${DAYS[i]}">${sel}</select></div>`}).join('');
+ $$('#week select').forEach(s=>{s.value=S.plan.days[s.dataset.day];s.onchange=()=>{S.plan.days[s.dataset.day]=s.value;save();rTrain()}});
+ $('#pDays').value=S.plan.n;$('#pLevel').value=S.plan.level;$('#pRun').value=S.plan.run;
+ rWorkout()}
+$('#planForm').addEventListener('submit',e=>{e.preventDefault();const n=+$('#pDays').value,run=+$('#pRun').value;
+ const d=new Date();d.setDate(d.getDate()-d.getDay());
+ S.plan={level:$('#pLevel').value,run,n,start:key(d),days:TPL[n][run].slice()};save();toast('התוכנית עודכנה',`${n} אימונים בשבוע`);rTrain()});
+function rWorkout(){const k=cur,tp=dayType(k),dt=DT[tp],el=$('#workoutDetail');const D=peek(k);
+ if(dt.k==='rest'){el.innerHTML=`<h2>${esc(dateLabel(k))}: מנוחה</h2><p>אין אימון היום. מומלץ: 20–30 דקות הליכה, 10 דקות מתיחות, והרבה מים.</p>`;return}
+ const done=D.wo&&D.wo.done;
+ if(dt.k==='run'){const r=runInfo(tp,k);const w=D.wo||{};
+  el.innerHTML=`<h2>${esc(dateLabel(k))}: ${esc(dt.n)}</h2><div class="exrow"><svg class="fig" data-ex="run" data-open="run"></svg><div><b class="num" style="font-size:22px">${r.km} ק״מ</b><p class="small" style="margin:4px 0">${esc(r.txt)}</p><p class="small mute" style="margin:0">לפני: 5 דקות הליכה מהירה. אחרי: מתיחות לשוקיים ולירכיים.</p></div></div>
+  <form id="runForm" class="fgrid" style="margin-top:12px;align-items:end"><label class="f">רצתי (ק״מ)<input id="rKm" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(w.km||r.km)}"></label><label class="f">זמן (דקות)<input id="rMin" type="number" inputmode="decimal" min="0" step="any" value="${esc(w.min||'')}"></label><span class="small num" id="pace"></span><button class="btn pri">${done?'עדכן':'סמן כבוצע'}</button></form>${done?'<div class="done-banner" style="margin-top:12px">✓ הריצה נרשמה</div>':''}`;
+  const pc=()=>{const km=+$('#rKm').value,mi=+$('#rMin').value;$('#pace').textContent=km&&mi?`קצב: ${Math.floor(mi/km)}:${String(r0((mi/km%1)*60)).padStart(2,'0')} דק׳ לק״מ`:''};pc();
+  $('#rKm').oninput=pc;$('#rMin').oninput=pc;
+  $('#runForm').addEventListener('submit',e=>{e.preventDefault();day(k).wo={done:true,name:dt.n,type:tp,km:+$('#rKm').value||0,min:+$('#rMin').value||0};save();toast('כל הכבוד!','הריצה נרשמה');rWorkout()});
+  mountFigs(el);return}
+ const lv=S.plan.level,w=D.wo||{sets:{}};w.sets=w.sets||{};
+ el.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(dateLabel(k))}: ${esc(dt.n)}</h2><span class="pill or">מנוחה בין סטים: ${LVL[lv].rest} שנ׳</span></div>
+ <p class="small mute">חימום 5–8 דקות: הליכה מהירה או ג׳וג, 10 סקוואטים, סיבובי כתפיים וידיים. לחצו על ההדמיה לפרטים מלאים.</p>
+ ${dt.ex.map(id=>{const e=EXM[id],p=rx(id,lv),arr=w.sets[id]||[];return `<div class="exrow"><svg class="fig" data-ex="${id}" data-open="${id}"></svg><div><b>${esc(e.n)}</b> <span class="mute small">${esc(e.mus)}</span><div class="small num">${p.sets} סטים × ${esc(p.reps)}</div><div class="sets">${Array.from({length:p.sets},(_,i)=>`<label><input type="checkbox" data-set="${id}" data-i="${i}" ${arr[i]?'checked':''}>סט ${i+1}</label>`).join('')}<button class="btn sm" data-rest>מנוחה ⏱</button></div></div></div>`}).join('')}
+ <div class="row" style="margin-top:14px">${done?'<div class="done-banner">✓ האימון הושלם</div>':'<button class="btn pri" id="woDone">סיימתי את האימון</button>'}</div>`;
+ $$('#workoutDetail [data-set]').forEach(c=>c.onchange=()=>{const dd=day(k);dd.wo=dd.wo||{sets:{}};dd.wo.sets=dd.wo.sets||{};const a=dd.wo.sets[c.dataset.set]||(dd.wo.sets[c.dataset.set]=[]);a[c.dataset.i]=c.checked;save();if(c.checked)startTimer(LVL[lv].rest)});
+ $$('#workoutDetail [data-rest]').forEach(b=>b.onclick=()=>startTimer(LVL[lv].rest));
+ const wd=$('#woDone');if(wd)wd.onclick=()=>{const dd=day(k);dd.wo=Object.assign(dd.wo||{},{done:true,name:dt.n,type:tp});save();toast('אימון הושלם 💪',dt.n);rWorkout()};
+ mountFigs(el)}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openEx(o.dataset.open)});
+let tmr=null;
+function startTimer(sec){clearInterval(tmr);let left=sec;const h=$('#timerHost');
+ const paint=()=>h.innerHTML=`<div class="timer" role="timer"><span>מנוחה: <span class="num">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</span></span><span><button id="tPlus">+15</button> <button id="tStop">סגור</button></span></div>`;
+ const bind=()=>{$('#tPlus').onclick=()=>{left+=15;paint();bind()};$('#tStop').onclick=()=>{clearInterval(tmr);h.innerHTML=''}};
+ paint();bind();tmr=setInterval(()=>{left--;if(left<=0){clearInterval(tmr);h.innerHTML='';notify('המנוחה נגמרה','לסט הבא!',true);return}const s=h.querySelector('.timer .num');if(s)s.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`},1000)}
+
+/* ---------- EXERCISES ---------- */
+let grp='all';
+function rEx(){$('#chips').innerHTML=Object.entries(GROUPS).map(([k,n])=>`<button class="chip${k===grp?' on':''}" data-g="${k}">${n}</button>`).join('');
+ $$('#chips .chip').forEach(c=>c.onclick=()=>{grp=c.dataset.g;rEx()});
+ const list=EX.filter(e=>grp==='all'||e.g===grp);
+ $('#exgrid').innerHTML=list.map(e=>`<button class="excard" data-open="${e.id}"><svg class="fig" data-ex="${e.id}"></svg><b>${esc(e.n)}</b><span class="small mute">${esc(e.mus)}</span></button>`).join('');
+ mountFigs($('#exgrid'))}
+function openEx(id){const e=EXM[id];if(!e)return;const h=$('#overlayHost');
+ h.innerHTML=`<div class="overlay" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(e.n)}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(e.n)}</h2><button class="btn x" id="ovX" aria-label="סגור">×</button></div>
+ <p class="small mute" style="margin:4px 0 12px">שרירים: ${esc(e.mus)} · ציוד: ${esc(e.eq)}</p><svg class="bigfig" data-ex="${e.id}"></svg>
+ <h3 style="margin-top:16px">איך מבצעים</h3><ol>${e.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+ <h3>טעויות נפוצות</h3><ul>${e.bad.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p><span class="pill">טיפ</span> ${esc(e.tip)}</p></div></div>`;
+ mountFigs(h);const close=()=>{h.innerHTML='';document.removeEventListener('keydown',esck)};const esck=ev=>{if(ev.key==='Escape')close()};
+ document.addEventListener('keydown',esck);$('#ovX').onclick=close;$('#ov').onclick=ev=>{if(ev.target.id==='ov')close()};$('#ovX').focus()}
+
+/* ---------- NOTIFICATIONS & REMINDERS ---------- */
+const canNotify=()=>'Notification' in window;
+let swReg=null;
+if('serviceWorker' in navigator&&window.isSecureContext&&window.top===window.self){navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}
+async function notify(title,body,vib){toast(title,body);try{if(vib&&navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+ if(!canNotify()||Notification.permission!=='granted')return;
+ const opt={body,dir:'rtl',lang:'he',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:title};
+ try{if(swReg){await swReg.showNotification(title,opt);return}}catch(e){}
+ try{new Notification(title,opt)}catch(e){}}
+function remBody(r){const k=todayKey();
+ if(r.kind==='workout'){const dt=DT[dayType(k)];if(dt.k==='rest')return null;const d=peek(k);if(d.wo&&d.wo.done)return null;
+  return dt.k==='run'?`היום: ${dt.n} – ${runInfo(dayType(k),k).km} ק״מ`:`היום: ${dt.n}`}
+ if(r.kind==='summary')return summaryText(k).join(' ');
+ if(r.kind==='water'){const T=targets(k),w=peek(k).water;if(w>=T.water)return null;return `שתית ${r1(w/1000)} מתוך ${r1(T.water/1000)} ליטר. עוד כוס?`}
+ return r.kind==='meal'?'פתחו את האפליקציה ורשמו מה אכלתם.':''}
+const toMin=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+function dueAt(r,m){if(r.kind==='water'){const a=toMin(r.time),b=toMin(r.to||'21:00');return m>=a&&m<=b&&(m-a)%(r.every||120)===0}return toMin(r.time)===m}
+let lastMin=null;
+function tick(){const now=new Date(),k=todayKey(),m=now.getHours()*60+now.getMinutes();
+ const from=lastMin===null?m:Math.max(lastMin+1,m-10);lastMin=m;
+ for(let x=from;x<=m;x++)for(const r of S.reminders){if(!r.on||!r.days.includes(now.getDay())||!dueAt(r,x))continue;
+  const fk=k+'|'+r.id+'|'+x;if(S.fired[fk])continue;S.fired[fk]=1;const b=remBody(r);if(b!==null)notify(r.label,b,true)}
+ for(const f in S.fired)if(!f.startsWith(k))delete S.fired[f];save()}
+setInterval(tick,20000);tick();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+function rRem(){const p=!canNotify()?'none':Notification.permission;
+ $('#permBox').innerHTML=p==='granted'?`<p class="small"><span class="pill">התראות פעילות</span> <button class="btn sm" id="testN">שלח התראת ניסיון</button></p>`:
+  p==='none'?`<div class="banner small">הדפדפן הזה לא תומך בהתראות. באייפון: הוסיפו את האתר למסך הבית (שיתוף ← "הוסף למסך הבית") ופתחו משם. התזכורות יופיעו בינתיים בתוך האפליקציה.</div>`:
+  p==='denied'?`<div class="banner small">ההתראות חסומות בדפדפן. אפשר לאשר אותן מחדש בהגדרות האתר (סמל המנעול ליד הכתובת).</div>`:
+  `<div class="banner"><p style="margin:0 0 8px">כדי לקבל תזכורות צריך לאשר התראות.</p><button class="btn or" id="askN">אפשר התראות</button></div>`;
+ const a=$('#askN');if(a)a.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}rRem();if(canNotify()&&Notification.permission==='granted')notify('מעולה!','מעכשיו תקבלו כאן תזכורות.')};
+ const t=$('#testN');if(t)t.onclick=()=>notify('התראת ניסיון','ככה תיראה תזכורת 👋',true);
+ $('#remList').innerHTML=S.reminders.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(r=>`<div class="rem"><span class="t">${esc(r.time)}</span><div><b>${esc(r.label)}</b><div class="small mute">${r.kind==='water'?`כל ${(r.every||120)/60} שעות עד ${esc(r.to)} · מדלג אם הגעת ליעד`:r.days.length===7?'כל יום':r.days.map(i=>DSH[i]+'׳').join(' ')}${r.kind==='workout'?' · רק בימי אימון':''}</div>
+  <div class="row" style="margin-top:6px"><input type="time" value="${esc(r.time)}" data-rt="${esc(r.id)}" style="width:auto;min-height:36px" aria-label="שינוי שעה">${['water','meal','workout','summary'].includes(r.kind)?'':`<button class="btn sm" data-rdel="${esc(r.id)}">מחק</button>`}</div></div>
+  <label class="switch" title="פעיל"><input type="checkbox" data-ron="${esc(r.id)}" ${r.on?'checked':''} aria-label="הפעלה"><span></span></label></div>`).join('');
+ $$('[data-ron]').forEach(c=>c.onchange=()=>{S.reminders.find(r=>r.id===c.dataset.ron).on=c.checked;save()});
+ $$('[data-rt]').forEach(c=>c.onchange=()=>{if(c.value){S.reminders.find(r=>r.id===c.dataset.rt).time=c.value;save();rRem()}});
+ $$('[data-rdel]').forEach(b=>b.onclick=()=>{S.reminders=S.reminders.filter(r=>r.id!==b.dataset.rdel);save();rRem()});
+ if(!$('#rDays').children.length)$('#rDays').innerHTML=DSH.map((d,i)=>`<label><input type="checkbox" value="${i}" checked>${d}</label>`).join('')}
+$('#rForm').addEventListener('submit',e=>{e.preventDefault();const days=$$('#rDays input:checked').map(c=>+c.value);if(!days.length)return;
+ S.reminders.push({id:uid(),kind:'custom',label:$('#rLabel').value.trim(),time:$('#rTime').value,days,on:true});save();$('#rLabel').value='';toast('נוספה תזכורת','');rRem()});
+$('#icsBtn').onclick=()=>{const BY=['SU','MO','TU','WE','TH','FR','SA'],t=todayKey().replace(/-/g,''),ev=[];
+ for(const r of S.reminders){if(!r.on)continue;let times=[r.time];
+  if(r.kind==='water'){times=[];for(let m=toMin(r.time);m<=toMin(r.to||'21:00');m+=(r.every||120))times.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))}
+  for(const tm of times){const hhmm=tm.replace(':','');ev.push(['BEGIN:VEVENT',`UID:${r.id}-${hhmm}@mycoach`,`DTSTAMP:${t}T000000Z`,`DTSTART:${t}T${hhmm}00`,`DURATION:PT5M`,
+   `RRULE:FREQ=WEEKLY;BYDAY=${r.days.map(i=>BY[i]).join(',')}`,`SUMMARY:${r.label.replace(/[,;]/g,' ')}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${r.label.replace(/[,;]/g,' ')}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'))}}
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyCoach//HE','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+ download(new Blob([ics],{type:'text/calendar'}),'mycoach-reminders.ics');$('#icsMsg').textContent=`נוצר קובץ עם ${ev.length} תזכורות. פתחו אותו כדי להוסיף ליומן.`};
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---------- PROFILE ---------- */
+function rProf(){const p=S.profile;$('#prSex').value=p.sex;$('#prAge').value=p.age;$('#prW').value=p.w;$('#prH').value=p.h;$('#prAct').value=p.act;$('#prGoal').value=p.goal;
+ const T=targets(null),o=S.tgtOverride||{};
+ $('#tgtView').innerHTML=[['קלוריות',fmt(T.kcal)],['חלבון',fmt(T.prot)+' ג׳'],['פחמימות',fmt(T.carb)+' ג׳'],['שומן',fmt(T.fat)+' ג׳'],['מים',r1(T.water/1000)+' ל׳'],['BMI',r1(p.w/((p.h/100)**2))]].map(([n,v])=>`<div><span class="small mute">${n}</span><b>${v}</b></div>`).join('');
+ $('#tK').value=o.k||'';$('#tP').value=o.p||'';$('#tW').value=o.w||'';$('#tK').placeholder=T.kcal;$('#tP').placeholder=T.prot;$('#tW').placeholder=T.water}
+$('#profForm').addEventListener('submit',e=>{e.preventDefault();S.profile={set:true,sex:$('#prSex').value,age:+$('#prAge').value,w:+$('#prW').value,h:+$('#prH').value,act:$('#prAct').value,goal:$('#prGoal').value};save();toast('נשמר','היעדים חושבו מחדש');rProf()});
+$('#tgtForm').addEventListener('submit',e=>{e.preventDefault();const o={k:+$('#tK').value||0,p:+$('#tP').value||0,w:+$('#tW').value||0};S.tgtOverride=(o.k||o.p||o.w)?o:null;save();toast('נשמר','');rProf()});
+$('#expBtn').onclick=()=>{download(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),`mycoach-backup-${todayKey()}.json`);$('#bkMsg').textContent='הגיבוי הורד.'};
+$('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.v||!o.days)throw 0;S=o;save();$('#bkMsg').textContent='הגיבוי נטען.';route()}catch(_){$('#bkMsg').textContent='הקובץ לא תקין.'}};
+$('#resetBtn').onclick=()=>$('#resetConfirm').hidden=false;$('#resetNo').onclick=()=>$('#resetConfirm').hidden=true;
+$('#resetYes').onclick=()=>{S=fresh();save();$('#resetConfirm').hidden=true;cur=todayKey();toast('הכל אופס','');route()};
+
+route();
+}
+</script>
+<!--APP-END-->
+</body>
+</html>
