@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ספירת ציוד מחשוב</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Heebo:wght@400;500;700&display=swap">
+<style>
+/* VOICE: practical field tool, calm and quick — sibling of "חלוקת מדים".
+   IDEA: an inspector's clipboard — every office, who signed, when it expires.
+   PICTURE: the renewal strip (overdue / this month / OK) + location cards by branch.
+   COLOUR and TYPE: olive drab like the uniform page, Rubik titles, Heebo body.
+   LAYOUT: one column on phone, list + side panel on wide screens. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f4ef,#161a13);--surface:light-dark(#fff,#20251c);--ink:light-dark(#1f241c,#e9ecdf);
+  --muted:light-dark(#5e6556,#a3aa95);--line:light-dark(#dcdfd3,#343b2c);
+  --c:light-dark(#4b5d2f,#a9bf7c);--on:light-dark(#fff,#161a13);--cs:light-dark(#e6ead9,#2c3522);
+  --ok:light-dark(#1f7a4a,#6fd39b);--ok-soft:light-dark(#dcf1e4,#1c3326);
+  --warn:light-dark(#9a5b00,#f0b75a);--warn-soft:light-dark(#fbeed6,#3a2d16);
+  --bad:light-dark(#b3261e,#ff8a80);--bad-soft:light-dark(#fbe3e1,#3a1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Heebo",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,4vw) 60px;display:flex;flex-direction:column;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.mainc,#side{display:flex;flex-direction:column;gap:16px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}#side{order:2}}
+h1{font:700 1.9rem/1.1 "Rubik","Heebo",sans-serif;margin:0}
+h2{font:700 1.1rem "Rubik",sans-serif;margin:0}
+.lead{color:var(--muted);margin:4px 0 0}
+.sync{font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:99px;display:inline-block;margin-top:8px}
+.sync.on{background:var(--ok-soft);color:var(--ok)}.sync.off{background:var(--warn-soft);color:var(--warn)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.hint{color:var(--muted);font-size:.9rem;margin:0}
+.hint code{font-family:inherit;background:var(--cs);color:var(--c);padding:0 5px;border-radius:4px;font-weight:700}
+label{font-size:.9rem;font-weight:500;display:flex;flex-direction:column;gap:4px}
+textarea,input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.primary{background:var(--c);color:var(--on);border-color:var(--c)}
+.small{min-height:36px;padding:5px 10px;font-size:.88rem}
+.danger{color:var(--bad)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);text-align:start;flex-direction:column;align-items:flex-start;gap:0;min-height:0}
+.stat b{font:700 clamp(1.5rem,4vw,2.1rem)/1.1 "Rubik",sans-serif}
+.stat span{font-size:.85rem;color:var(--muted)}
+.stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}.stat.ok b{color:var(--ok)}
+.stat[aria-pressed=true]{outline:2px solid var(--c);background:var(--cs)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button[aria-pressed=true]{background:var(--c);color:var(--on);border-color:var(--c)}
+.brh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px 4px;border-bottom:2px solid var(--line);font:700 1.05rem "Rubik",sans-serif}
+.brh span{font:500 .85rem "Heebo",sans-serif;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.card{border:1px solid var(--line);border-inline-start:5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.card.r-bad{border-inline-start-color:var(--bad)}.card.r-warn{border-inline-start-color:var(--warn)}.card.r-ok{border-inline-start-color:var(--ok)}
+.card .n{font:700 1.05rem "Rubik",sans-serif}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.9rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.pill{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.k-low{background:var(--ok-soft);color:var(--ok)}.k-mid{background:var(--warn-soft);color:var(--warn)}.k-high{background:var(--bad-soft);color:var(--bad)}
+.d-bad{background:var(--bad-soft);color:var(--bad)}.d-warn{background:var(--warn-soft);color:var(--warn)}.d-ok{background:var(--ok-soft);color:var(--ok)}.d-none{background:var(--line);color:var(--muted)}
+.pn{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:20px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form .full{grid-column:1/-1}
+@media (max-width:480px){.form{grid-template-columns:1fr}}
+#renewOut{font-weight:700;color:var(--c)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:.9rem;z-index:5}
+#formsec.editing{outline:2px solid var(--c)}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(1.08)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ספירת ציוד מחשוב</h1>
+    <p class="lead">משרדים שנספרו, לפי ענף: רמת סיכון, מתי נספר, מתי לחדש חתימה ומי חתום.</p>
+    <span class="sync off" id="sync">מתחבר…</span>
+  </header>
+
+  <div class="strip" id="strip" role="group" aria-label="סינון לפי מצב חתימה">
+    <button class="stat" data-f="all"><b id="sAll">0</b><span>מיקומים</span></button>
+    <button class="stat bad" data-f="bad"><b id="sBad">0</b><span>חתימה פגה</span></button>
+    <button class="stat warn" data-f="warn"><b id="sWarn">0</b><span>לחדש ב־30 יום</span></button>
+    <button class="stat ok" data-f="high"><b id="sHigh">0</b><span>מיקומים בעייתיים</span></button>
+  </div>
+
+  <div class="cols">
+  <main class="mainc">
+    <section>
+      <div class="row" style="justify-content:space-between"><h2>מיקומים</h2><button class="small" id="copySum">העתק סיכום</button></div>
+      <input type="search" id="q" placeholder="חיפוש לפי שם מיקום או מספר אישי">
+      <div class="row"><span class="hint"><b>ענף:</b></span><span class="filters" id="brf"></span></div>
+      <div class="row"><span class="hint"><b>סיכון:</b></span><span class="filters" id="rkf">
+        <button class="small" data-r="all" aria-pressed="true">הכל</button>
+        <button class="small" data-r="high" aria-pressed="false">גבוה</button>
+        <button class="small" data-r="mid" aria-pressed="false">בינוני</button>
+        <button class="small" data-r="low" aria-pressed="false">נמוך</button></span></div>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <aside id="side">
+    <section id="formsec">
+      <h2 id="formh">הוספת מיקום</h2>
+      <form class="form" id="f" autocomplete="off">
+        <label>ענף<input id="fBr" list="brl" required placeholder="למשל: מטה"></label>
+        <datalist id="brl"></datalist>
+        <label>שם המיקום<input id="fName" required placeholder="למשל: משרד 204"></label>
+        <label>רמת סיכון<select id="fRisk"><option value="low">נמוכה – תקין</option><option value="mid">בינונית</option><option value="high">גבוהה – בעייתי</option></select></label>
+        <label>תאריך ספירה<input type="date" id="fCount"></label>
+        <label>תאריך חתימה<input type="date" id="fSign"></label>
+        <div class="hint" style="align-self:end">חידוש חתימה: <span id="renewOut">—</span><br>(שנה מתאריך החתימה)</div>
+        <label class="full">מספרים אישיים של החתומים<textarea id="fPn" rows="3" placeholder="מספר בכל שורה. אפשר להוסיף שם: 1234567 - ישראל ישראלי"></textarea></label>
+        <label class="full">הערות<input id="fNote" placeholder="לא חובה"></label>
+        <div class="row full"><button class="primary" type="submit" id="fGo">הוסף</button><button type="button" id="fCancel" hidden>ביטול עריכה</button></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>העברת נתונים</h2>
+      <p class="hint">מעבירים את כל המיקומים לדף אחר או שומרים גיבוי: "העתק", ובדף השני מדביקים ולוחצים "טען".</p>
+      <div class="row"><button class="small" id="expgo">העתק את כל הנתונים</button></div>
+      <textarea id="impbox" rows="3" placeholder="מדביקים כאן נתונים שקיבלתם"></textarea>
+      <div class="row"><button class="small" id="impgo">טען נתונים (מוסיף ומעדכן)</button><span class="hint" id="impst"></span></div>
+    </section>
+  </aside>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+const RISK={low:"נמוכה",mid:"בינונית",high:"גבוהה"};
+const pad=n=>String(n).padStart(2,"0");
+const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const fmt=s=>{const d=parse(s);return d?d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear():"—"};
+const plusYear=s=>{const d=parse(s);if(!d)return"";const y=new Date(d.getFullYear()+1,d.getMonth(),d.getDate());if(y.getDate()!==d.getDate())y.setDate(0);return y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate())};
+const renewOf=l=>plusYear(l.sign||l.count);
+const daysLeft=l=>{const r=parse(renewOf(l));if(!r)return null;const t=parse(todayISO());return Math.round((r-t)/864e5)};
+const dueCls=l=>{const d=daysLeft(l);return d===null?"none":d<0?"bad":d<=30?"warn":"ok"};
+const dueTxt=l=>{const d=daysLeft(l);if(d===null)return"אין תאריך";if(d<0)return`פג לפני ${-d} ימים`;if(d===0)return"פג היום";if(d<=30)return`עוד ${d} ימים`;return"בתוקף"};
+
+let L={};let db=null;let fBr="all",fRk="all",fDue="all",editId=null;
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem("sfira_locs")||"null")}catch(e){return null}};
+const lsSet=()=>{try{localStorage.setItem("sfira_locs",JSON.stringify(L))}catch(e){}};
+L=lsGet()||{};
+
+const busy={};
+async function save(loc){L[loc.id]=loc;lsSet();renderAll();if(!db)return;
+  if(busy[loc.id]){busy[loc.id].next=loc;return}busy[loc.id]={next:loc};
+  while(busy[loc.id].next){const b=busy[loc.id].next;busy[loc.id].next=null;try{await db.collection("locs").doc(b.id).set(b)}catch(e){toast("השמירה נכשלה, נסו שוב")}}
+  delete busy[loc.id]}
+async function remove(id){delete L[id];lsSet();renderAll();if(db){try{await db.collection("locs").doc(id).delete()}catch(e){toast("המחיקה נכשלה")}}}
+
+const all=()=>Object.values(L);
+function visible(){
+  const q=$("q").value.trim().toLowerCase();
+  return all().filter(l=>(fBr==="all"||l.br===fBr)&&(fRk==="all"||l.risk===fRk)
+    &&(fDue==="all"||(fDue==="high"?l.risk==="high":dueCls(l)===fDue))
+    &&(!q||(l.name||"").toLowerCase().includes(q)||(l.signers||[]).some(s=>(s.pn+" "+(s.name||"")).includes(q))))}
+function cardHTML(l){
+  const c=dueCls(l),s=(l.signers||[]);
+  return `<div class="card r-${c}" data-id="${esc(l.id)}">
+    <div class="row" style="justify-content:space-between;gap:4px"><span class="n">${esc(l.name)}</span><span class="pill k-${esc(l.risk)}">סיכון ${esc(RISK[l.risk]||"")}</span></div>
+    <dl class="kv"><dt>נספר</dt><dd>${esc(fmt(l.count))}</dd>
+    <dt>חתימה</dt><dd>${esc(fmt(l.sign||l.count))}</dd>
+    <dt>חידוש</dt><dd><b>${esc(fmt(renewOf(l)))}</b> <span class="pill d-${c}">${esc(dueTxt(l))}</span></dd>
+    <dt>חתומים</dt><dd>${s.length?s.map(x=>`<span class="pn">${esc(x.pn)}</span>${x.name?" "+esc(x.name):""}`).join("<br>"):"—"}</dd>
+    ${l.note?`<dt>הערה</dt><dd>${esc(l.note)}</dd>`:""}</dl>
+    <div class="row" style="margin-top:4px"><button class="small primary" data-a="renew" title="נספר וחתם היום">✓ נספר היום</button><button class="small" data-a="edit">ערוך</button><button class="small danger" data-a="del">מחק</button></div></div>`}
+function renderList(){
+  const v=visible(),box=$("list");
+  if(!all().length){box.innerHTML='<div class="empty">עוד אין מיקומים. מוסיפים בטופס, או שולחים לClaude תמונות של הרשימות.</div>';return}
+  if(!v.length){box.innerHTML='<div class="empty">אין מיקומים שמתאימים לסינון.</div>';return}
+  const by={};v.forEach(l=>(by[l.br||"ללא ענף"]=by[l.br||"ללא ענף"]||[]).push(l));
+  const ord={bad:0,warn:1,ok:2,none:3};
+  box.innerHTML=Object.keys(by).sort((a,b)=>a.localeCompare(b,"he")).map(br=>{
+    const ls=by[br].sort((a,b)=>ord[dueCls(a)]-ord[dueCls(b)]||(daysLeft(a)??1e9)-(daysLeft(b)??1e9)||a.name.localeCompare(b.name,"he"));
+    const n=ls.filter(l=>dueCls(l)==="bad").length;
+    return `<div class="brh">${esc(br)}<span>${ls.length} מיקומים${n?` · ${n} פגו`:""}</span></div><div class="grid">${ls.map(cardHTML).join("")}</div>`}).join("");
+}
+function renderStrip(){
+  const a=all();$("sAll").textContent=a.length;$("sBad").textContent=a.filter(l=>dueCls(l)==="bad").length;
+  $("sWarn").textContent=a.filter(l=>dueCls(l)==="warn").length;$("sHigh").textContent=a.filter(l=>l.risk==="high").length;
+  $("strip").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===fDue))}
+function renderBr(){
+  const brs=[...new Set(all().map(l=>l.br).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
+  if(fBr!=="all"&&!brs.includes(fBr))fBr="all";
+  $("brf").innerHTML=["all",...brs].map(b=>`<button class="small" data-b="${esc(b)}" aria-pressed="${b===fBr}">${b==="all"?"הכל":esc(b)}</button>`).join("");
+  $("brl").innerHTML=brs.map(b=>`<option value="${esc(b)}">`).join("")}
+function renderAll(){renderStrip();renderBr();renderList()}
+
+/* ---------- form ---------- */
+const parsePn=t=>t.split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/[A-Za-z]?\d{5,9}/);
+  return m?{pn:m[0],name:x.replace(m[0],"").replace(/^[\s\-–:]+|[\s\-–:]+$/g,"")}:{pn:x,name:""}});
+const showRenew=()=>{const s=$("fSign").value||$("fCount").value;$("renewOut").textContent=s?fmt(plusYear(s)):"—"};
+$("fCount").oninput=()=>{if(!$("fSign").dataset.touched)$("fSign").value=$("fCount").value;showRenew()};
+$("fSign").oninput=()=>{$("fSign").dataset.touched=1;showRenew()};
+function resetForm(){editId=null;$("f").reset();$("fCount").value=$("fSign").value=todayISO();delete $("fSign").dataset.touched;
+  $("formh").textContent="הוספת מיקום";$("fGo").textContent="הוסף";$("fCancel").hidden=true;$("formsec").classList.remove("editing");showRenew()}
+function editLoc(l){editId=l.id;$("fBr").value=l.br||"";$("fName").value=l.name||"";$("fRisk").value=l.risk||"low";
+  $("fCount").value=l.count||"";$("fSign").value=l.sign||l.count||"";$("fSign").dataset.touched=1;
+  $("fPn").value=(l.signers||[]).map(s=>s.pn+(s.name?" - "+s.name:"")).join("\n");$("fNote").value=l.note||"";
+  $("formh").textContent="עריכת מיקום";$("fGo").textContent="שמור שינויים";$("fCancel").hidden=false;$("formsec").classList.add("editing");showRenew();
+  $("formsec").scrollIntoView({behavior:"smooth",block:"start"});$("fName").focus({preventScroll:true})}
+$("fCancel").onclick=resetForm;
+$("f").onsubmit=e=>{e.preventDefault();
+  const loc={id:editId||("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),br:$("fBr").value.trim(),name:$("fName").value.trim(),
+    risk:$("fRisk").value,count:$("fCount").value,sign:$("fSign").value||$("fCount").value,signers:parsePn($("fPn").value),note:$("fNote").value.trim()};
+  if(!loc.br||!loc.name){toast("חסר ענף או שם מיקום");return}
+  const dup=!editId&&all().find(l=>l.br===loc.br&&l.name===loc.name);if(dup&&!$("f").dataset.dup){$("f").dataset.dup=1;toast("המיקום כבר קיים בענף הזה. לחצו שוב כדי להוסיף בכל זאת");return}
+  delete $("f").dataset.dup;const was=!!editId;save(loc);resetForm();toast(was?"נשמר":"נוסף")};
+
+/* ---------- list actions ---------- */
+let delArm=null;
+$("list").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const l=L[b.closest(".card").dataset.id];if(!l)return;
+  if(b.dataset.a==="edit")editLoc(l);
+  else if(b.dataset.a==="renew"){const t=todayISO();save({...l,count:t,sign:t});toast("עודכן: נספר וחתם היום, חידוש ב־"+fmt(plusYear(t)))}
+  else if(b.dataset.a==="del"){if(delArm!==l.id){delArm=l.id;b.textContent="בטוח? לחצו שוב";setTimeout(()=>{if(delArm===l.id){delArm=null;renderList()}},3000);return}
+    delArm=null;remove(l.id);toast("נמחק")}};
+$("brf").onclick=e=>{const b=e.target.closest("button");if(!b)return;fBr=b.dataset.b;renderAll()};
+$("rkf").onclick=e=>{const b=e.target.closest("button");if(!b)return;fRk=b.dataset.r;$("rkf").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderList()};
+$("strip").onclick=e=>{const b=e.target.closest("button");if(!b)return;fDue=fDue===b.dataset.f?"all":b.dataset.f;renderAll()};
+$("q").oninput=renderList;
+
+function copy(txt,okMsg){const ok=()=>toast(okMsg),bad=()=>{$("impbox").value=txt;$("impbox").select();toast("סמנו והעתיקו מהתיבה")};
+  navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(ok,bad):bad()}
+$("copySum").onclick=()=>{const a=all();if(!a.length){toast("אין מיקומים");return}
+  const grp=c=>a.filter(l=>dueCls(l)===c).sort((x,y)=>daysLeft(x)-daysLeft(y)).map(l=>`${l.name} (${l.br}) – ${fmt(renewOf(l))}`);
+  const b=grp("bad"),w=grp("warn"),h=a.filter(l=>l.risk==="high").map(l=>`${l.name} (${l.br})`);
+  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לחדש ב־30 יום (${w.length})*\n${w.join("\n")||"אין"}\n\n*מיקומים בעייתיים (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
+$("expgo").onclick=()=>copy(JSON.stringify({sfira:1,locs:all()}),"הנתונים הועתקו");
+let impArm=false;$("impgo").onclick=()=>{let d;try{d=JSON.parse($("impbox").value.trim())}catch(e){$("impst").textContent="הטקסט לא תקין";return}
+  if(!d||d.sfira!==1||!Array.isArray(d.locs)){$("impst").textContent="זה לא נתונים של הדף הזה";return}
+  if(!impArm){impArm=true;$("impst").textContent=`${d.locs.length} מיקומים. לחצו שוב כדי לטעון`;setTimeout(()=>impArm=false,5000);return}
+  impArm=false;d.locs.filter(l=>l&&l.id&&l.name).forEach(save);$("impbox").value="";$("impst").textContent="נטען ✓"};
+
+resetForm();renderAll();
+
+const setSync=(on,t)=>{const e=$("sync");e.className="sync "+(on?"on":"off");e.textContent=t};
+(async()=>{
+  try{db=window.claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
+  if(!db){setSync(false,"לא מסונכרן: נשמר רק במכשיר הזה");return}
+  setSync(true,"מתחבר…");
+  const timer=setTimeout(()=>setSync(false,"אין חיבור כרגע, ייתכן שהנתונים לא עדכניים"),10000);
+  db.collection("locs").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);setSync(true,"מסונכרן בין המכשירים")}
+    const n={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.name)n[d.id]={...v,id:d.id}});
+    if(!snap.metadata.fromCache){const local=lsGet()||{};Object.values(local).forEach(l=>{if(!n[l.id]&&!snap.size){n[l.id]=l;db.collection("locs").doc(l.id).set(l).catch(()=>{})}})}
+    L=n;lsSet();renderAll();
+  },()=>{clearTimeout(timer);setSync(false,"הסנכרון נפסק, נשמר רק במכשיר הזה")});
+})();
+}
+</script>
+</body>
+</html>
