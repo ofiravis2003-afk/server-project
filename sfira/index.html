@@ -77,7 +77,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 <div class="wrap">
   <header>
     <h1>ספירת ציוד מחשוב</h1>
-    <p class="lead">משרדים שנספרו, לפי ענף: רמת סיכון, מתי נספר, מתי לחדש חתימה ומי חתום.</p>
+    <p class="lead">משרדים שנספרו, לפי ענף: רמת מסוכנות, מתי נספר, מתי לחדש חתימה ומי חתום.</p>
     <span class="sync off" id="sync">מתחבר…</span>
   </header>
 
@@ -85,7 +85,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
     <button class="stat" data-f="all"><b id="sAll">0</b><span>מיקומים</span></button>
     <button class="stat bad" data-f="bad"><b id="sBad">0</b><span>חתימה פגה</span></button>
     <button class="stat warn" data-f="warn"><b id="sWarn">0</b><span>לחדש ב־30 יום</span></button>
-    <button class="stat ok" data-f="high"><b id="sHigh">0</b><span>מיקומים בעייתיים</span></button>
+    <button class="stat ok" data-f="high"><b id="sHigh">0</b><span>מסוכן מאוד</span></button>
   </div>
 
   <div class="cols">
@@ -94,11 +94,11 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
       <div class="row" style="justify-content:space-between"><h2>מיקומים</h2><button class="small" id="copySum">העתק סיכום</button></div>
       <input type="search" id="q" placeholder="חיפוש לפי שם מיקום או מספר אישי">
       <div class="row"><span class="hint"><b>ענף:</b></span><span class="filters" id="brf"></span></div>
-      <div class="row"><span class="hint"><b>סיכון:</b></span><span class="filters" id="rkf">
+      <div class="row"><span class="hint"><b>מסוכנות:</b></span><span class="filters" id="rkf">
         <button class="small" data-r="all" aria-pressed="true">הכל</button>
-        <button class="small" data-r="high" aria-pressed="false">גבוה</button>
-        <button class="small" data-r="mid" aria-pressed="false">בינוני</button>
-        <button class="small" data-r="low" aria-pressed="false">נמוך</button></span></div>
+        <button class="small" data-r="high" aria-pressed="false">מסוכן מאוד</button>
+        <button class="small" data-r="mid" aria-pressed="false">מסוכן</button>
+        <button class="small" data-r="low" aria-pressed="false">יציב</button></span></div>
       <div id="list"></div>
     </section>
   </main>
@@ -110,7 +110,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
         <label>ענף<input id="fBr" list="brl" required placeholder="למשל: מטה"></label>
         <datalist id="brl"></datalist>
         <label>שם המיקום<input id="fName" required placeholder="למשל: משרד 204"></label>
-        <label>רמת סיכון<select id="fRisk"><option value="low">נמוכה – תקין</option><option value="mid">בינונית</option><option value="high">גבוהה – בעייתי</option></select></label>
+        <label>רמת מסוכנות<select id="fRisk"><option value="low">יציב</option><option value="mid">מסוכן</option><option value="high">מסוכן מאוד</option></select></label>
         <label>תאריך ספירה<input type="date" id="fCount"></label>
         <label>תאריך חתימה<input type="date" id="fSign"></label>
         <div class="hint" style="align-self:end">חידוש חתימה: <span id="renewOut">—</span><br>(שנה מתאריך החתימה)</div>
@@ -136,7 +136,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
-const RISK={low:"נמוכה",mid:"בינונית",high:"גבוהה"};
+const RISK={low:"יציב",mid:"מסוכן",high:"מסוכן מאוד"};
 const pad=n=>String(n).padStart(2,"0");
 const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]):null};
@@ -168,7 +168,7 @@ function visible(){
 function cardHTML(l){
   const c=dueCls(l),s=(l.signers||[]);
   return `<div class="card r-${c}" data-id="${esc(l.id)}">
-    <div class="row" style="justify-content:space-between;gap:4px"><span class="n">${esc(l.name)}</span><span class="pill k-${esc(l.risk)}">סיכון ${esc(RISK[l.risk]||"")}</span></div>
+    <div class="row" style="justify-content:space-between;gap:4px"><span class="n">${esc(l.name)}</span><span class="pill k-${esc(l.risk)}">${esc(RISK[l.risk]||"")}</span></div>
     <dl class="kv"><dt>נספר</dt><dd>${esc(fmt(l.count))}</dd>
     <dt>חתימה</dt><dd>${esc(fmt(l.sign||l.count))}</dd>
     <dt>חידוש</dt><dd><b>${esc(fmt(renewOf(l)))}</b> <span class="pill d-${c}">${esc(dueTxt(l))}</span></dd>
@@ -235,7 +235,7 @@ function copy(txt,okMsg){const ok=()=>toast(okMsg),bad=()=>{$("impbox").value=tx
 $("copySum").onclick=()=>{const a=all();if(!a.length){toast("אין מיקומים");return}
   const grp=c=>a.filter(l=>dueCls(l)===c).sort((x,y)=>daysLeft(x)-daysLeft(y)).map(l=>`${l.name} (${l.br}) – ${fmt(renewOf(l))}`);
   const b=grp("bad"),w=grp("warn"),h=a.filter(l=>l.risk==="high").map(l=>`${l.name} (${l.br})`);
-  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לחדש ב־30 יום (${w.length})*\n${w.join("\n")||"אין"}\n\n*מיקומים בעייתיים (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
+  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לחדש ב־30 יום (${w.length})*\n${w.join("\n")||"אין"}\n\n*מסוכן מאוד (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
 $("expgo").onclick=()=>copy(JSON.stringify({sfira:1,locs:all()}),"הנתונים הועתקו");
 let impArm=false;$("impgo").onclick=()=>{let d;try{d=JSON.parse($("impbox").value.trim())}catch(e){$("impst").textContent="הטקסט לא תקין";return}
   if(!d||d.sfira!==1||!Array.isArray(d.locs)){$("impst").textContent="זה לא נתונים של הדף הזה";return}
