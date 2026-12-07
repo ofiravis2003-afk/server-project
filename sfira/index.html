@@ -82,14 +82,14 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 <div class="wrap">
   <header>
     <h1>ספירת ציוד מחשוב</h1>
-    <p class="lead">משרדים שנספרו: רמת מסוכנות, מתי נספר ומתי צריך לספור שוב. סופרים כל 3 חודשים, וחותמים מחדש פעם בשנה.</p>
+    <p class="lead">משרדים שנספרו: רמת מסוכנות, מתי נספר ומתי צריך לספור שוב. סופרים כל 4 חודשים, וחותמים מחדש פעם בשנה.</p>
     <span class="sync off" id="sync">מתחבר…</span>
   </header>
 
   <div class="strip" id="strip" role="group" aria-label="סינון לפי מצב חתימה">
     <button class="stat" data-f="all"><b id="sAll">0</b><span>מיקומים במעקב</span><small>כל המשרדים שנספרו</small></button>
-    <button class="stat bad" data-f="bad"><b id="sBad">0</b><span>חתימה פגה</span><small>(עברו 3 חודשים בלי ספירה וחידוש חתימה)</small></button>
-    <button class="stat warn" data-f="warn"><b id="sWarn">0</b><span>לספור ב־30 הימים הקרובים</span><small>(עוד מעט יעברו 3 חודשים מהספירה האחרונה)</small></button>
+    <button class="stat bad" data-f="bad"><b id="sBad">0</b><span>חתימה פגה</span><small>(עברו 4 חודשים בלי ספירה וחידוש חתימה)</small></button>
+    <button class="stat warn" data-f="warn"><b id="sWarn">0</b><span>לספור ב־30 הימים הקרובים</span><small>(עוד מעט יעברו 4 חודשים מהספירה האחרונה)</small></button>
     <button class="stat hi" data-f="high"><b id="sHigh">0</b><span>מסוכן מאוד</span><small>(מיקומים בעייתיים)</small></button>
   </div>
   <p class="legend">לוחצים על ריבוע כדי להציג רק את המיקומים שלו. לחיצה נוספת מחזירה את כולם.</p>
@@ -150,7 +150,7 @@ const fmt=s=>{const d=parse(s);return d?d.getDate()+"."+(d.getMonth()+1)+"."+d.g
 const plusYear=s=>{const d=parse(s);if(!d)return"";const y=new Date(d.getFullYear()+1,d.getMonth(),d.getDate());if(y.getDate()!==d.getDate())y.setDate(0);return y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate())};
 const renewOf=l=>plusYear(l.sign||l.count);
 const addMonths=(s,n)=>{const d=parse(s);if(!d)return"";const y=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());if(y.getDate()!==d.getDate())y.setDate(0);return y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate())};
-const nextCount=l=>{const a=addMonths(l.count,3),b=renewOf(l);return !a?b:!b?a:(a<b?a:b)};
+const nextCount=l=>{const a=addMonths(l.count,4),b=renewOf(l);return !a?b:!b?a:(a<b?a:b)};
 const daysLeft=l=>{const r=parse(nextCount(l));if(!r)return null;const t=parse(todayISO());return Math.round((r-t)/864e5)};
 const dueCls=l=>{const d=daysLeft(l);return d===null?"none":d<0?"bad":d<=30?"warn":"ok"};
 const dueTxt=l=>{const d=daysLeft(l);if(d===null)return"אין תאריך";if(d<0)return`באיחור של ${-d} ימים`;if(d===0)return"היום";if(d<=30)return`עוד ${d} ימים`;return"בתוקף"};
@@ -244,7 +244,7 @@ function copy(txt,okMsg){const ok=()=>toast(okMsg),bad=()=>{$("impbox").value=tx
 $("copySum").onclick=()=>{const a=all();if(!a.length){toast("אין מיקומים");return}
   const grp=c=>a.filter(l=>dueCls(l)===c).sort((x,y)=>daysLeft(x)-daysLeft(y)).sort((x,y)=>(x.count||"").localeCompare(y.count||"")).map(l=>`${l.name} (${l.br}) – נספר ${fmt(l.count)}`);
   const b=grp("bad"),w=grp("warn"),h=a.filter(l=>l.risk==="high").map(l=>`${l.name} (${l.br})`);
-  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה – עברו 3 חודשים בלי ספירה וחידוש חתימה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לספור ב־30 הימים הקרובים (${w.length})*\n${w.join("\n")||"אין"}\n\n*מסוכן מאוד (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
+  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה – עברו 4 חודשים בלי ספירה וחידוש חתימה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לספור ב־30 הימים הקרובים (${w.length})*\n${w.join("\n")||"אין"}\n\n*מסוכן מאוד (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
 $("expgo").onclick=()=>copy(JSON.stringify({sfira:1,locs:all()}),"הנתונים הועתקו");
 let impArm=false;$("impgo").onclick=()=>{let d;try{d=JSON.parse($("impbox").value.trim())}catch(e){$("impst").textContent="הטקסט לא תקין";return}
   if(!d||d.sfira!==1||!Array.isArray(d.locs)){$("impst").textContent="זה לא נתונים של הדף הזה";return}
