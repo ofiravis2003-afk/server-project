@@ -65,6 +65,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 .bar{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:8px}
 .bar select{padding-inline:8px}
 @media (max-width:700px){.bar{grid-template-columns:repeat(3,minmax(0,1fr))}.bar #q{grid-column:1/-1}}
+.wapick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px;background:#f3f8f1}.wapick a{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border-radius:999px;background:#1f8f4e;color:#fff;text-decoration:none;font-weight:600}.wapick a.alt{background:#fff;color:#1f8f4e;border:1px solid #1f8f4e}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .brh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 2px 8px;font:700 1rem "Rubik",sans-serif}
 .brh:first-child{margin-top:0}
@@ -118,7 +119,8 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
   <div class="cols">
   <main class="mainc">
     <section>
-      <div class="lh"><h2>מיקומים</h2><button class="small" id="copySum">העתק סיכום לוואטסאפ</button></div>
+      <div class="lh"><h2>מיקומים</h2><button class="small" id="copySum">שלח סיכום בוואטסאפ</button></div>
+      <div id="waPick" class="wapick" hidden><span>לשלוח ל:</span><span id="waBtns"></span></div>
       <div class="bar">
         <input type="search" id="q" placeholder="חיפוש לפי שם מיקום" aria-label="חיפוש">
         <select id="srt" aria-label="סדר"><option value="date">סדר: תאריך</option><option value="br">סדר: ענף</option></select>
@@ -277,10 +279,29 @@ $("srt").onchange=e=>{sortBy=e.target.value;renderList()};
 
 function copy(txt,okMsg){const ok=()=>toast(okMsg),bad=()=>{$("impbox").value=txt;$("impbox").select();toast("סמנו והעתיקו מהתיבה")};
   navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(ok,bad):bad()}
-$("copySum").onclick=()=>{const a=all();if(!a.length){toast("אין מיקומים");return}
-  const grp=c=>a.filter(l=>dueCls(l)===c).sort((x,y)=>daysLeft(x)-daysLeft(y)).sort((x,y)=>(x.count||"").localeCompare(y.count||"")).map(l=>`${l.name} (${l.br}) – נספר ${fmt(l.count)}`);
-  const b=grp("bad"),w=grp("warn"),h=a.filter(l=>l.risk==="high").map(l=>`${l.name} (${l.br})`);
-  copy(`*ספירת ציוד מחשוב – ${fmt(todayISO())}*\nסה"כ ${a.length} מיקומים\n\n*חתימה פגה – עברו 4 חודשים בלי ספירה וחידוש חתימה (${b.length})*\n${b.join("\n")||"אין"}\n\n*לספור ב־30 הימים הקרובים (${w.length})*\n${w.join("\n")||"אין"}\n\n*מסוכן מאוד (${h.length})*\n${h.join("\n")||"אין"}`,"הסיכום הועתק")};
+function sumText(){const a=all(),t=todayISO();
+  const by=arr=>{const m={};arr.forEach(l=>(m[l.br||"ללא ענף"]=m[l.br||"ללא ענף"]||[]).push(l));return Object.keys(m).sort((x,y)=>x.localeCompare(y,"he")).map(k=>[k,m[k]])};
+  const left=l=>{const d=daysLeft(l);return d<0?`פג לפני ${-d} ימים`:d===0?"פג היום":d===1?"מחר":`עוד ${d} ימים`};
+  const sec=(arr,line)=>by(arr).map(([k,v])=>`*${k}*\n`+v.map(line).join("\n")).join("\n\n");
+  const srt=c=>a.filter(l=>dueCls(l)===c).sort((x,y)=>daysLeft(x)-daysLeft(y));
+  const b=srt("bad"),w=srt("warn"),h=a.filter(l=>l.risk==="high");
+  const ln=l=>`• ${l.name} – עד ${fmtS(nextCount(l))} (${left(l)})`;
+  const out=[`📋 *ספירת ציוד מחשוב*`,`📅 ${fmt(t)} · ${a.length} מיקומים במעקב`,"━━━━━━━━━━",
+    `🔴 *חתימה פגה (${b.length})*`,`_עברו 4 חודשים בלי ספירה וחידוש חתימה_`,b.length?sec(b,ln):"אין ✅","",
+    `🟠 *לספור ב־30 הימים הקרובים (${w.length})*`,w.length?sec(w,ln):"אין ✅","",
+    `⚠️ *מסוכן מאוד (${h.length})*`,h.length?sec(h,l=>`• ${l.name}`):"אין","━━━━━━━━━━",
+    `אחרי ספירה לוחצים "✓ נספר היום" באתר:`,`https://claude.ai/artifact/EjS9P4JaPgaRGWUvbDaNJZ`];
+  return out.join("\n")}
+const fmtS=s=>{const d=parse(s);return d?d.getDate()+"."+(d.getMonth()+1):"—"};
+const waNum=p=>{p=String(p||"").replace(/\D/g,"");return p.startsWith("0")?"972"+p.slice(1):p};
+$("copySum").onclick=()=>{if(!all().length){toast("אין מיקומים");return}
+  const box=$("waPick");if(!box.hidden){box.hidden=true;return}
+  const u=encodeURIComponent(sumText());
+  const cs=RC.filter(c=>c.name&&PH.test(String(c.phone||"").replace(/[\s-]/g,"")));
+  $("waBtns").innerHTML=cs.map(c=>`<a href="https://wa.me/${waNum(c.phone)}?text=${u}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join("")+
+    `<a class="alt" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">בחירת צ'אט / קבוצה</a>`;
+  box.hidden=false};
+$("waBtns").onclick=e=>{if(e.target.closest("a"))setTimeout(()=>$("waPick").hidden=true,300)};
 $("expgo").onclick=()=>copy(JSON.stringify({sfira:1,locs:all()}),"הנתונים הועתקו");
 let impArm=false;$("impgo").onclick=()=>{let d;try{d=JSON.parse($("impbox").value.trim())}catch(e){$("impst").textContent="הטקסט לא תקין";return}
   if(!d||d.sfira!==1||!Array.isArray(d.locs)){$("impst").textContent="זה לא נתונים של הדף הזה";return}
