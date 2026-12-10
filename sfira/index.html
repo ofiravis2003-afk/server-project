@@ -86,6 +86,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 .k-low{background:var(--ok-soft);color:var(--ok)}.k-mid{background:var(--warn-soft);color:var(--warn)}.k-high{background:var(--bad-soft);color:var(--bad)}
 .d-bad{background:var(--bad-soft);color:var(--bad)}.d-warn{background:var(--warn-soft);color:var(--warn)}.d-ok{background:var(--ok-soft);color:var(--ok)}.d-none{background:var(--line);color:var(--muted)}
 .hist{font-size:.8rem}.hist summary{cursor:pointer;color:var(--muted);min-height:24px}.hist ol{margin:4px 0 0;padding-inline-start:20px;color:var(--muted)}
+.rc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}.rc input[type=tel]{direction:ltr;text-align:right}
 .acts{display:flex;gap:4px;align-items:center}.acts .primary{flex:1}
 .empty{color:var(--muted);text-align:center;padding:24px}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -142,6 +143,13 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
         <label class="full">הערות<input id="fNote" placeholder="לא חובה"></label>
         <div class="row full"><button class="primary" type="submit" id="fGo">הוסף</button><button type="button" id="fCancel" hidden>ביטול עריכה</button></div>
       </form>
+    </section>
+
+    <section id="rcsec">
+      <h2>מי מקבל תזכורות בוואטסאפ</h2>
+      <p class="hint">כל בוקר ב־8 מגיעה אליך התראה עם המיקומים שצריך לספור, וכפתור וואטסאפ מוכן לכל אחד מהאנשים כאן.</p>
+      <div id="rcList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="row"><button class="small" type="button" id="rcAdd">+ הוסף איש קשר</button><button class="small primary" type="button" id="rcSave">שמור</button><span class="hint" id="rcSt"></span></div>
     </section>
 
     <details class="box">
@@ -279,6 +287,19 @@ let impArm=false;$("impgo").onclick=()=>{let d;try{d=JSON.parse($("impbox").valu
   if(!impArm){impArm=true;$("impst").textContent=`${d.locs.length} מיקומים. לחצו שוב כדי לטעון`;setTimeout(()=>impArm=false,5000);return}
   impArm=false;d.locs.filter(l=>l&&l.id&&l.name).forEach(save);$("impbox").value="";$("impst").textContent="נטען ✓"};
 
+/* ---------- reminder contacts ---------- */
+let RC=[{name:"אוריאן",phone:""},{name:"אלכסנדר פיקולין",phone:""}];
+const PH=/^(\+?972|0)5\d\d{7}$/;
+function renderRc(){$("rcList").innerHTML=RC.map((c,i)=>`<div class="rc" data-i="${i}"><input aria-label="שם" value="${esc(c.name)}" placeholder="שם"><input type="tel" inputmode="tel" aria-label="טלפון" value="${esc(c.phone)}" placeholder="05X-XXXXXXX"><button class="small ghost danger" type="button" data-x="${i}" aria-label="הסר">✕</button></div>`).join("")||'<p class="hint">אין אנשי קשר.</p>'}
+const readRc=()=>[...$("rcList").querySelectorAll(".rc")].map(r=>{const [n,t]=r.querySelectorAll("input");return{name:n.value.trim(),phone:t.value.trim()}});
+$("rcAdd").onclick=()=>{RC=readRc();RC.push({name:"",phone:""});renderRc()};
+$("rcList").onclick=e=>{const b=e.target.closest("button[data-x]");if(!b)return;RC=readRc();RC.splice(+b.dataset.x,1);renderRc()};
+$("rcSave").onclick=async()=>{const list=readRc().filter(c=>c.name||c.phone);
+  const bad=list.find(c=>!c.name||!PH.test(c.phone.replace(/[\s-]/g,"")));
+  if(bad){$("rcSt").textContent=`חסר שם או מספר לא תקין${bad.name?" אצל "+bad.name:""}`;return}
+  RC=list;renderRc();if(!db){$("rcSt").textContent="אין חיבור, לא נשמר";return}
+  try{await db.doc("cfg/reminders").set({contacts:RC});$("rcSt").textContent="נשמר ✓"}catch(e){$("rcSt").textContent="השמירה נכשלה"}};
+renderRc();
 resetForm();renderAll();
 
 const setSync=(on,t)=>{const e=$("sync");e.className="sync "+(on?"on":"off");e.textContent=t};
@@ -294,6 +315,7 @@ const setSync=(on,t)=>{const e=$("sync");e.className="sync "+(on?"on":"off");e.t
     if(!snap.metadata.fromCache){const local=lsGet()||{};Object.values(local).forEach(l=>{if(!n[l.id]&&!snap.size){n[l.id]=l;db.collection("locs").doc(l.id).set(l).catch(()=>{})}})}
     L=n;lsSet();renderAll();
   },()=>{clearTimeout(timer);setSync(false,"הסנכרון נפסק, נשמר רק במכשיר הזה")});
+  db.doc("cfg/reminders").onSnapshot(snap=>{if(snap.exists){const v=snap.data();if(Array.isArray(v.contacts)&&!$("rcsec").contains(document.activeElement)){RC=v.contacts.map(c=>({name:String(c.name||""),phone:String(c.phone||"")}));renderRc()}}},()=>{});
 })();
 }
 </script>
