@@ -51,6 +51,7 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
 .stat small{font-size:.8rem;color:var(--muted);line-height:1.35;margin-top:2px}
 .legend{margin:0;font-size:.9rem;color:var(--muted)}
 .num{font:700 .8rem "Rubik",sans-serif;color:var(--muted);margin-inline-end:6px}
+.hist{font-size:.85rem}.hist summary{cursor:pointer;color:var(--muted);min-height:28px}.hist ol{margin:4px 0 0;padding-inline-start:20px}
 .brtag{font-size:.8rem;color:var(--muted)}
 .stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}.stat.ok b{color:var(--ok)}.stat.hi b{color:var(--bad)}
 .stat[aria-pressed=true]{outline:2px solid var(--c);background:var(--cs)}
@@ -148,6 +149,13 @@ const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth
 const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]):null};
 const fmt=s=>{const d=parse(s);return d?d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear():"—"};
 const plusYear=s=>{const d=parse(s);if(!d)return"";const y=new Date(d.getFullYear()+1,d.getMonth(),d.getDate());if(y.getDate()!==d.getDate())y.setDate(0);return y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate())};
+const fmtAt=s=>{const d=new Date(s);return isNaN(d)?"":d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+let U=null,me="";const NM={};
+const stamp=l=>{const e={by:me,at:new Date().toISOString(),d:l.count};l.countBy=e.by;l.countAt=e.at;l.hist=[e,...(l.hist||[])].slice(0,20);return l};
+const who=id=>`<span class="uname" data-u="${esc(id||"")}">${esc(NM[id]||(id?"…":"לא ידוע"))}</span>`;
+async function fillNames(){const els=[...document.querySelectorAll(".uname[data-u]")];const ids=[...new Set(els.map(e=>e.dataset.u).filter(Boolean))];
+  if(U&&ids.length){try{const ps=await U.profiles(ids);ids.forEach(id=>{NM[id]=(ps&&ps[id]&&ps[id].name)||"לא ידוע"})}catch(e){}}
+  els.forEach(e=>{const id=e.dataset.u;e.textContent=id?(NM[id]||"לא ידוע"):"לא ידוע"})}
 const renewOf=l=>plusYear(l.sign||l.count);
 const addMonths=(s,n)=>{const d=parse(s);if(!d)return"";const y=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());if(y.getDate()!==d.getDate())y.setDate(0);return y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate())};
 const nextCount=l=>{const a=addMonths(l.count,4),b=renewOf(l);return !a?b:!b?a:(a<b?a:b)};
@@ -181,9 +189,12 @@ function cardHTML(l,i,showBr){
     <dl class="kv"><dt>נספר</dt><dd>${esc(fmt(l.count))}</dd>
     <dt>לספור שוב עד</dt><dd><b>${esc(fmt(nextCount(l)))}</b> <span class="pill d-${c}">${esc(dueTxt(l))}</span></dd>
     <dt>חידוש חתימה</dt><dd>${esc(fmt(renewOf(l)))}</dd>
+    <dt>מי ספר</dt><dd>${l.countAt?`${who(l.countBy)} · ${esc(fmtAt(l.countAt))}`:"— (מהטבלה המקורית)"}</dd>
     ${l.note?`<dt>הערה</dt><dd>${esc(l.note)}</dd>`:""}</dl>
+    ${(l.hist||[]).length?`<details class="hist"><summary>היסטוריית ספירות (${l.hist.length})</summary><ol>${l.hist.map(h=>`<li>${esc(fmtAt(h.at))} · ${who(h.by)}${h.d?` · תאריך ספירה ${esc(fmt(h.d))}`:""}</li>`).join("")}</ol></details>`:""}
     <div class="row" style="margin-top:4px"><button class="small primary" data-a="renew" title="נספר וחתם היום">✓ נספר היום</button><button class="small" data-a="edit">ערוך</button><button class="small danger" data-a="del">מחק</button></div></div>`}
-function renderList(){
+const renderList=()=>{renderList0();fillNames()};
+function renderList0(){
   const v=visible(),box=$("list");
   if(!all().length){box.innerHTML='<div class="empty">עוד אין מיקומים. מוסיפים בטופס, או שולחים לClaude תמונות של הרשימות.</div>';return}
   if(!v.length){box.innerHTML='<div class="empty">אין מיקומים שמתאימים לסינון.</div>';return}
@@ -220,17 +231,18 @@ function editLoc(l){editId=l.id;$("fBr").value=l.br||"";$("fName").value=l.name|
   $("formsec").scrollIntoView({behavior:"smooth",block:"start"});$("fName").focus({preventScroll:true})}
 $("fCancel").onclick=resetForm;
 $("f").onsubmit=e=>{e.preventDefault();
-  const loc={id:editId||("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),br:$("fBr").value.trim(),name:$("fName").value.trim(),
+  const prev=editId?L[editId]:null;
+  const loc={...(prev||{}),id:editId||("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),br:$("fBr").value.trim(),name:$("fName").value.trim(),
     risk:$("fRisk").value,count:$("fCount").value,sign:$("fSign").value||$("fCount").value,note:$("fNote").value.trim()};
   if(!loc.br||!loc.name){toast("חסר ענף או שם מיקום");return}
   const dup=!editId&&all().find(l=>l.br===loc.br&&l.name===loc.name);if(dup&&!$("f").dataset.dup){$("f").dataset.dup=1;toast("המיקום כבר קיים בענף הזה. לחצו שוב כדי להוסיף בכל זאת");return}
-  delete $("f").dataset.dup;const was=!!editId;save(loc);resetForm();toast(was?"נשמר":"נוסף")};
+  delete $("f").dataset.dup;const was=!!editId;if(loc.count&&(!prev||prev.count!==loc.count))stamp(loc);save(loc);resetForm();toast(was?"נשמר":"נוסף")};
 
 /* ---------- list actions ---------- */
 let delArm=null;
 $("list").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const l=L[b.closest(".card").dataset.id];if(!l)return;
   if(b.dataset.a==="edit")editLoc(l);
-  else if(b.dataset.a==="renew"){const t=todayISO();save({...l,count:t,sign:t});toast("עודכן: נספר וחתם היום, חידוש ב־"+fmt(plusYear(t)))}
+  else if(b.dataset.a==="renew"){const t=todayISO();save(stamp({...l,count:t,sign:t}));toast("עודכן: נספר וחתם היום, חידוש ב־"+fmt(plusYear(t)))}
   else if(b.dataset.a==="del"){if(delArm!==l.id){delArm=l.id;b.textContent="בטוח? לחצו שוב";setTimeout(()=>{if(delArm===l.id){delArm=null;renderList()}},3000);return}
     delArm=null;remove(l.id);toast("נמחק")}};
 $("brf").onclick=e=>{const b=e.target.closest("button");if(!b)return;fBr=b.dataset.b;renderAll()};
@@ -255,6 +267,7 @@ resetForm();renderAll();
 
 const setSync=(on,t)=>{const e=$("sync");e.className="sync "+(on?"on":"off");e.textContent=t};
 (async()=>{
+  try{U=window.claude&&claude.use?await claude.use("user"):null;if(U){me=(await U.id())||"";renderAll()}}catch(e){U=null}
   try{db=window.claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
   if(!db){setSync(false,"לא מסונכרן: נשמר רק במכשיר הזה");return}
   setSync(true,"מתחבר…");
