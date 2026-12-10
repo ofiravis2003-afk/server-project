@@ -7,106 +7,123 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Heebo:wght@400;500;700&display=swap">
 <style>
 /* VOICE: practical field tool, calm and quick — sibling of "חלוקת מדים".
-   IDEA: an inspector's clipboard — every office, who signed, when it expires.
-   PICTURE: the renewal strip (overdue / this month / OK) + location cards by branch.
-   COLOUR and TYPE: olive drab like the uniform page, Rubik titles, Heebo body.
-   LAYOUT: one column on phone, list + side panel on wide screens. */
+   IDEA: an inspector's clipboard — every office, when it was counted, when it's due again.
+   PICTURE: an olive header band carrying the four status tiles, then clean location cards.
+   COLOUR and TYPE: olive drab, Rubik titles, Heebo body; red/amber only for status.
+   LAYOUT: band on top, toolbar, card list; form and tools in a side column on wide screens. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#f3f4ef,#161a13);--surface:light-dark(#fff,#20251c);--ink:light-dark(#1f241c,#e9ecdf);
-  --muted:light-dark(#5e6556,#a3aa95);--line:light-dark(#dcdfd3,#343b2c);
-  --c:light-dark(#4b5d2f,#a9bf7c);--on:light-dark(#fff,#161a13);--cs:light-dark(#e6ead9,#2c3522);
-  --ok:light-dark(#1f7a4a,#6fd39b);--ok-soft:light-dark(#dcf1e4,#1c3326);
-  --warn:light-dark(#9a5b00,#f0b75a);--warn-soft:light-dark(#fbeed6,#3a2d16);
-  --bad:light-dark(#b3261e,#ff8a80);--bad-soft:light-dark(#fbe3e1,#3a1c1a)}
+  --bg:light-dark(#f4f5f0,#131611);--surface:light-dark(#fff,#1d2219);--ink:light-dark(#1d2219,#e9ecdf);
+  --muted:light-dark(#646b5b,#a3aa95);--line:light-dark(#e1e4d8,#2f3628);
+  --c:light-dark(#4b5d2f,#a9bf7c);--on:light-dark(#fff,#131611);--cs:light-dark(#eef1e4,#272e20);
+  --band:light-dark(#3f4f27,#232b1a);--band-ink:#f2f5e8;--band-muted:light-dark(#cdd6b8,#a3aa95);
+  --ok:light-dark(#1f7a4a,#6fd39b);--ok-soft:light-dark(#e1f3e7,#1c3326);
+  --warn:light-dark(#9a5b00,#f0b75a);--warn-soft:light-dark(#fcf0dc,#3a2d16);
+  --bad:light-dark(#b3261e,#ff8a80);--bad-soft:light-dark(#fce6e4,#3a1c1a);
+  --sh:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Heebo",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,4vw) 60px;display:flex;flex-direction:column;gap:16px}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.top{background:var(--band);color:var(--band-ink);padding:22px max(16px,4vw) 26px}
+.in{max-width:1180px;margin:0 auto}
+.th{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(1.7rem,4vw,2.2rem)/1.1 "Rubik","Heebo",sans-serif;margin:0}
+.lead{color:var(--band-muted);margin:6px 0 0;font-size:.95rem;max-width:62ch}
+.sync{font-size:.8rem;font-weight:700;padding:4px 12px;border-radius:99px;white-space:nowrap;background:rgba(255,255,255,.12);color:var(--band-ink)}
+.sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:1px;background:#f0b75a}
+.sync.on::before{background:#6fd39b}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+@media (max-width:700px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--sh);border:2px solid transparent}
+.stat b{font:700 clamp(1.7rem,5vw,2.4rem)/1.05 "Rubik",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:.92rem;font-weight:700}
+.stat small{font-size:.78rem;color:var(--muted);line-height:1.35}
+.stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}.stat.hi b{color:var(--bad)}.stat.all b{color:var(--c)}
+.stat[aria-pressed=true]{border-color:#c9d79f}
+.stat:focus-visible{outline:2px solid #c9d79f;outline-offset:2px}
+.legend{margin:10px 0 0;font-size:.82rem;color:var(--band-muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(16px,4vw) 60px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 .mainc,#side{display:flex;flex-direction:column;gap:16px}
-@media (max-width:900px){.cols{grid-template-columns:1fr}#side{order:2}}
-h1{font:700 1.9rem/1.1 "Rubik","Heebo",sans-serif;margin:0}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
 h2{font:700 1.1rem "Rubik",sans-serif;margin:0}
-.lead{color:var(--muted);margin:4px 0 0}
-.sync{font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:99px;display:inline-block;margin-top:8px}
-.sync.on{background:var(--ok-soft);color:var(--ok)}.sync.off{background:var(--warn-soft);color:var(--warn)}
-section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.hint{color:var(--muted);font-size:.9rem;margin:0}
-.hint code{font-family:inherit;background:var(--cs);color:var(--c);padding:0 5px;border-radius:4px;font-weight:700}
-label{font-size:.9rem;font-weight:500;display:flex;flex-direction:column;gap:4px}
-textarea,input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+section,details.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh)}
+details.box{display:block}details.box>*+*{margin-top:10px}
+details.box summary{cursor:pointer;font:700 1.05rem "Rubik",sans-serif;min-height:28px;list-style-position:inside}
+.hint{color:var(--muted);font-size:.88rem;margin:0}
+label{font-size:.88rem;font-weight:500;display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+textarea,input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+select{appearance:auto}
 textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.primary{background:var(--c);color:var(--on);border-color:var(--c)}
-.small{min-height:36px;padding:5px 10px;font-size:.88rem}
+button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.primary{background:var(--c);color:var(--on);border-color:var(--c);font-weight:700}
+.small{min-height:38px;padding:6px 12px;font-size:.88rem}
+.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .danger{color:var(--bad)}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media (max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);text-align:start;flex-direction:column;align-items:flex-start;gap:0;min-height:0}
-.stat b{font:700 clamp(1.5rem,4vw,2.1rem)/1.1 "Rubik",sans-serif}
-.stat span{font-size:.9rem;font-weight:700;color:var(--ink)}
-.stat small{font-size:.8rem;color:var(--muted);line-height:1.35;margin-top:2px}
-.legend{margin:0;font-size:.9rem;color:var(--muted)}
-.num{font:700 .8rem "Rubik",sans-serif;color:var(--muted);margin-inline-end:6px}
-.hist{font-size:.85rem}.hist summary{cursor:pointer;color:var(--muted);min-height:28px}.hist ol{margin:4px 0 0;padding-inline-start:20px}
-.brtag{font-size:.8rem;color:var(--muted)}
-.stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}.stat.ok b{color:var(--ok)}.stat.hi b{color:var(--bad)}
-.stat[aria-pressed=true]{outline:2px solid var(--c);background:var(--cs)}
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button[aria-pressed=true]{background:var(--c);color:var(--on);border-color:var(--c)}
-.brh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px 4px;border-bottom:2px solid var(--line);font:700 1.05rem "Rubik",sans-serif}
-.brh span{font:500 .85rem "Heebo",sans-serif;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.card{border:1px solid var(--line);border-inline-start:5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
-.card.r-bad{border-inline-start-color:var(--bad)}.card.r-warn{border-inline-start-color:var(--warn)}.card.r-ok{border-inline-start-color:var(--ok)}
-.card .n{font:700 1.05rem "Rubik",sans-serif}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.9rem}
-.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
-.pill{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.bar{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:8px}
+.bar select{padding-inline:8px}
+@media (max-width:700px){.bar{grid-template-columns:repeat(3,minmax(0,1fr))}.bar #q{grid-column:1/-1}}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.brh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 2px 8px;font:700 1rem "Rubik",sans-serif}
+.brh:first-child{margin-top:0}
+.brh span{font:500 .82rem "Heebo",sans-serif;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--line)}
+.card.r-bad::before{background:var(--bad)}.card.r-warn::before{background:var(--warn)}.card.r-ok::before{background:var(--ok)}
+.ct{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.card .n{font:700 1.02rem/1.3 "Rubik",sans-serif}
+.num{font:700 .75rem "Rubik",sans-serif;color:var(--muted);background:var(--cs);border-radius:6px;padding:1px 6px;margin-inline-end:6px;vertical-align:2px}
+.sub{font-size:.82rem;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.due{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.due small{display:block;font-size:.75rem;color:var(--muted)}
+.due b{font:700 1.05rem "Rubik",sans-serif;font-variant-numeric:tabular-nums}
+.meta{font-size:.8rem;color:var(--muted);line-height:1.6}
+.meta b{font-weight:500;color:var(--ink)}
+.pill{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
 .k-low{background:var(--ok-soft);color:var(--ok)}.k-mid{background:var(--warn-soft);color:var(--warn)}.k-high{background:var(--bad-soft);color:var(--bad)}
 .d-bad{background:var(--bad-soft);color:var(--bad)}.d-warn{background:var(--warn-soft);color:var(--warn)}.d-ok{background:var(--ok-soft);color:var(--ok)}.d-none{background:var(--line);color:var(--muted)}
-.pn{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
-.empty{color:var(--muted);text-align:center;padding:20px}
+.hist{font-size:.8rem}.hist summary{cursor:pointer;color:var(--muted);min-height:24px}.hist ol{margin:4px 0 0;padding-inline-start:20px;color:var(--muted)}
+.acts{display:flex;gap:4px;align-items:center}.acts .primary{flex:1}
+.empty{color:var(--muted);text-align:center;padding:24px}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .form .full{grid-column:1/-1}
 @media (max-width:480px){.form{grid-template-columns:1fr}}
 #renewOut{font-weight:700;color:var(--c)}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:.9rem;z-index:5}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:10px;font-size:.9rem;z-index:5;box-shadow:var(--sh)}
 #formsec.editing{outline:2px solid var(--c)}
-@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(1.08)}}
+@media (prefers-reduced-motion:no-preference){button,.stat{transition:filter .15s,border-color .15s}button:hover,.stat:hover{filter:brightness(1.04)}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>ספירת ציוד מחשוב</h1>
-    <p class="lead">משרדים שנספרו: רמת מסוכנות, מתי נספר ומתי צריך לספור שוב. סופרים כל 4 חודשים, וחותמים מחדש פעם בשנה.</p>
+<header class="top"><div class="in">
+  <div class="th">
+    <div><h1>ספירת ציוד מחשוב</h1>
+    <p class="lead">סופרים כל מיקום כל 4 חודשים, וחותמים מחדש פעם בשנה.</p></div>
     <span class="sync off" id="sync">מתחבר…</span>
-  </header>
-
-  <div class="strip" id="strip" role="group" aria-label="סינון לפי מצב חתימה">
-    <button class="stat" data-f="all"><b id="sAll">0</b><span>מיקומים במעקב</span><small>כל המשרדים שנספרו</small></button>
+  </div>
+  <div class="strip" id="strip" role="group" aria-label="סינון לפי מצב">
+    <button class="stat all" data-f="all"><b id="sAll">0</b><span>מיקומים במעקב</span><small>כל המשרדים שנספרו</small></button>
     <button class="stat bad" data-f="bad"><b id="sBad">0</b><span>חתימה פגה</span><small>(עברו 4 חודשים בלי ספירה וחידוש חתימה)</small></button>
     <button class="stat warn" data-f="warn"><b id="sWarn">0</b><span>לספור ב־30 הימים הקרובים</span><small>(עוד מעט יעברו 4 חודשים מהספירה האחרונה)</small></button>
     <button class="stat hi" data-f="high"><b id="sHigh">0</b><span>מסוכן מאוד</span><small>(מיקומים בעייתיים)</small></button>
   </div>
   <p class="legend">לוחצים על ריבוע כדי להציג רק את המיקומים שלו. לחיצה נוספת מחזירה את כולם.</p>
+</div></header>
 
+<div class="wrap">
   <div class="cols">
   <main class="mainc">
     <section>
-      <div class="row" style="justify-content:space-between"><h2>מיקומים</h2><button class="small" id="copySum">העתק סיכום</button></div>
-      <input type="search" id="q" placeholder="חיפוש לפי שם מיקום">
-      <div class="row"><span class="hint"><b>סדר:</b></span><span class="filters" id="srt"><button class="small" data-s="date" aria-pressed="true">לפי תאריך ספירה (הכי ישן קודם)</button><button class="small" data-s="br" aria-pressed="false">לפי ענף</button></span></div>
-      <div class="row"><span class="hint"><b>ענף:</b></span><span class="filters" id="brf"></span></div>
-      <div class="row"><span class="hint"><b>מסוכנות:</b></span><span class="filters" id="rkf">
-        <button class="small" data-r="all" aria-pressed="true">הכל</button>
-        <button class="small" data-r="high" aria-pressed="false">מסוכן מאוד</button>
-        <button class="small" data-r="mid" aria-pressed="false">מסוכן</button>
-        <button class="small" data-r="low" aria-pressed="false">יציב</button></span></div>
+      <div class="lh"><h2>מיקומים</h2><button class="small" id="copySum">העתק סיכום לוואטסאפ</button></div>
+      <div class="bar">
+        <input type="search" id="q" placeholder="חיפוש לפי שם מיקום" aria-label="חיפוש">
+        <select id="srt" aria-label="סדר"><option value="date">סדר: תאריך</option><option value="br">סדר: ענף</option></select>
+        <select id="brf" aria-label="ענף"></select>
+        <select id="rkf" aria-label="מסוכנות"><option value="all">כל הרמות</option><option value="high">מסוכן מאוד</option><option value="mid">מסוכן</option><option value="low">יציב</option></select>
+      </div>
       <div id="list"></div>
     </section>
   </main>
@@ -127,13 +144,13 @@ button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(
       </form>
     </section>
 
-    <section>
-      <h2>העברת נתונים</h2>
+    <details class="box">
+      <summary>העברת נתונים וגיבוי</summary>
       <p class="hint">מעבירים את כל המיקומים לדף אחר או שומרים גיבוי: "העתק", ובדף השני מדביקים ולוחצים "טען".</p>
       <div class="row"><button class="small" id="expgo">העתק את כל הנתונים</button></div>
       <textarea id="impbox" rows="3" placeholder="מדביקים כאן נתונים שקיבלתם"></textarea>
       <div class="row"><button class="small" id="impgo">טען נתונים (מוסיף ומעדכן)</button><span class="hint" id="impst"></span></div>
-    </section>
+    </details>
   </aside>
   </div>
 </div>
@@ -182,17 +199,16 @@ function visible(){
     &&(fDue==="all"||(fDue==="high"?l.risk==="high":dueCls(l)===fDue))
     &&(!q||(l.name||"").toLowerCase().includes(q)))}
 function cardHTML(l,i,showBr){
-  const c=dueCls(l);
+  const c=dueCls(l),h=l.hist||[];
   return `<div class="card r-${c}" data-id="${esc(l.id)}">
-    <div class="row" style="justify-content:space-between;gap:4px"><span class="n"><span class="num">${i}.</span>${esc(l.name)}</span><span class="pill k-${esc(l.risk)}">${esc(RISK[l.risk]||"")}</span></div>
-    ${showBr?`<span class="brtag">ענף ${esc(l.br)}</span>`:""}
-    <dl class="kv"><dt>נספר</dt><dd>${esc(fmt(l.count))}</dd>
-    <dt>לספור שוב עד</dt><dd><b>${esc(fmt(nextCount(l)))}</b> <span class="pill d-${c}">${esc(dueTxt(l))}</span></dd>
-    <dt>חידוש חתימה</dt><dd>${esc(fmt(renewOf(l)))}</dd>
-    <dt>מי ספר</dt><dd>${l.countAt?`${who(l.countBy)} · ${esc(fmtAt(l.countAt))}`:"— (מהטבלה המקורית)"}</dd>
-    ${l.note?`<dt>הערה</dt><dd>${esc(l.note)}</dd>`:""}</dl>
-    ${(l.hist||[]).length?`<details class="hist"><summary>היסטוריית ספירות (${l.hist.length})</summary><ol>${l.hist.map(h=>`<li>${esc(fmtAt(h.at))} · ${who(h.by)}${h.d?` · תאריך ספירה ${esc(fmt(h.d))}`:""}</li>`).join("")}</ol></details>`:""}
-    <div class="row" style="margin-top:4px"><button class="small primary" data-a="renew" title="נספר וחתם היום">✓ נספר היום</button><button class="small" data-a="edit">ערוך</button><button class="small danger" data-a="del">מחק</button></div></div>`}
+    <div class="ct"><span class="n"><span class="num">${i}</span>${esc(l.name)}</span><span class="pill k-${esc(l.risk)}">${esc(RISK[l.risk]||"")}</span></div>
+    ${showBr?`<div class="sub">ענף ${esc(l.br)}</div>`:""}
+    <div class="due"><div><small>לספור שוב עד</small><b>${esc(fmt(nextCount(l)))}</b></div><span class="pill d-${c}">${esc(dueTxt(l))}</span></div>
+    <div class="meta">נספר <b>${esc(fmt(l.count))}</b> · חידוש חתימה <b>${esc(fmt(renewOf(l)))}</b><br>
+    ${l.countAt?`ספר/ה: <b>${who(l.countBy)}</b> · ${esc(fmtAt(l.countAt))}`:"ספירה מהטבלה המקורית"}
+    ${l.note?`<br>הערה: <b>${esc(l.note)}</b>`:""}</div>
+    ${h.length?`<details class="hist"><summary>היסטוריית ספירות (${h.length})</summary><ol>${h.map(x=>`<li>${esc(fmtAt(x.at))} · ${who(x.by)}${x.d?` · תאריך ספירה ${esc(fmt(x.d))}`:""}</li>`).join("")}</ol></details>`:""}
+    <div class="acts"><button class="small primary" data-a="renew" title="נספר וחתם היום">✓ נספר היום</button><button class="small ghost" data-a="edit">ערוך</button><button class="small ghost danger" data-a="del">מחק</button></div></div>`}
 const renderList=()=>{renderList0();fillNames()};
 function renderList0(){
   const v=visible(),box=$("list");
@@ -200,7 +216,7 @@ function renderList0(){
   if(!v.length){box.innerHTML='<div class="empty">אין מיקומים שמתאימים לסינון.</div>';return}
   const chrono=(a,b)=>(a.count||"9999").localeCompare(b.count||"9999")||a.name.localeCompare(b.name,"he");
   if(sortBy==="date"){const ls=v.slice().sort(chrono);const n=ls.filter(l=>dueCls(l)==="bad").length;
-    box.innerHTML=`<div class="brh">לפי תאריך ספירה – הראשון ברשימה הוא הבא לספירה<span>${ls.length} מיקומים${n?` · ${n} פגו`:""}</span></div><div class="grid">${ls.map((l,i)=>cardHTML(l,i+1,true)).join("")}</div>`;return}
+    box.innerHTML=`<div class="brh">הבא לספירה ראשון<span>${ls.length} מיקומים${n?` · ${n} פגו`:""}</span></div><div class="grid">${ls.map((l,i)=>cardHTML(l,i+1,true)).join("")}</div>`;return}
   const by={};v.forEach(l=>(by[l.br||"ללא ענף"]=by[l.br||"ללא ענף"]||[]).push(l));
   box.innerHTML=Object.keys(by).sort((a,b)=>a.localeCompare(b,"he")).map(br=>{
     const ls=by[br].sort(chrono);
@@ -214,7 +230,7 @@ function renderStrip(){
 function renderBr(){
   const brs=[...new Set(all().map(l=>l.br).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
   if(fBr!=="all"&&!brs.includes(fBr))fBr="all";
-  $("brf").innerHTML=["all",...brs].map(b=>`<button class="small" data-b="${esc(b)}" aria-pressed="${b===fBr}">${b==="all"?"הכל":esc(b)}</button>`).join("");
+  $("brf").innerHTML=["all",...brs].map(b=>`<option value="${esc(b)}">${b==="all"?"כל הענפים":esc(b)}</option>`).join("");$("brf").value=fBr;
   $("brl").innerHTML=brs.map(b=>`<option value="${esc(b)}">`).join("")}
 function renderAll(){renderStrip();renderBr();renderList()}
 
@@ -245,11 +261,11 @@ $("list").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;co
   else if(b.dataset.a==="renew"){const t=todayISO();save(stamp({...l,count:t,sign:t}));toast("עודכן: נספר וחתם היום, חידוש ב־"+fmt(plusYear(t)))}
   else if(b.dataset.a==="del"){if(delArm!==l.id){delArm=l.id;b.textContent="בטוח? לחצו שוב";setTimeout(()=>{if(delArm===l.id){delArm=null;renderList()}},3000);return}
     delArm=null;remove(l.id);toast("נמחק")}};
-$("brf").onclick=e=>{const b=e.target.closest("button");if(!b)return;fBr=b.dataset.b;renderAll()};
-$("rkf").onclick=e=>{const b=e.target.closest("button");if(!b)return;fRk=b.dataset.r;$("rkf").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderList()};
+$("brf").onchange=e=>{fBr=e.target.value;renderAll()};
+$("rkf").onchange=e=>{fRk=e.target.value;renderList()};
 $("strip").onclick=e=>{const b=e.target.closest("button");if(!b)return;fDue=fDue===b.dataset.f?"all":b.dataset.f;renderAll()};
 $("q").oninput=renderList;
-$("srt").onclick=e=>{const b=e.target.closest("button");if(!b)return;sortBy=b.dataset.s;$("srt").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderList()};
+$("srt").onchange=e=>{sortBy=e.target.value;renderList()};
 
 function copy(txt,okMsg){const ok=()=>toast(okMsg),bad=()=>{$("impbox").value=txt;$("impbox").select();toast("סמנו והעתיקו מהתיבה")};
   navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(ok,bad):bad()}
